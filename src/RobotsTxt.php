@@ -311,7 +311,7 @@ class RobotsTxt
                     $treatAllowDisallowLine = false;
                     $currentUserAgents = [];
                 }
-                $disallowsPerUserAgent[$this->parseUserAgent($line)] = [];
+                $disallowsPerUserAgent[$this->parseUserAgent($line)] ??= [];
 
                 $currentUserAgents[] = &$disallowsPerUserAgent[$this->parseUserAgent($line)];
 
@@ -364,7 +364,7 @@ class RobotsTxt
                     $treatAllowDisallowLine = false;
                     $currentUserAgents = [];
                 }
-                $allowsPerUserAgent[$this->parseUserAgent($line)] = [];
+                $allowsPerUserAgent[$this->parseUserAgent($line)] ??= [];
 
                 $currentUserAgents[] = &$allowsPerUserAgent[$this->parseUserAgent($line)];
 

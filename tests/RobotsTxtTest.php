@@ -301,6 +301,17 @@ class RobotsTxtTest extends TestCase
     }
 
     #[Test]
+    public function groups_for_the_same_user_agent_are_combined()
+    {
+        $robots = new RobotsTxt("User-agent: mybot\nDisallow: /a/\nAllow: /a/public\n\nUser-agent: *\nDisallow: /private/\n\nUser-agent: mybot\nDisallow: /b/\n");
+
+        $this->assertFalse($robots->allows('/a/page', 'mybot'));
+        $this->assertTrue($robots->allows('/a/public', 'mybot'));
+        $this->assertFalse($robots->allows('/b/page', 'mybot'));
+        $this->assertTrue($robots->allows('/private/page', 'mybot'));
+    }
+
+    #[Test]
     public function it_can_parse_common_crawl_delay()
     {
         $robots = RobotsTxt::readFrom(__DIR__.'/data/robots_crawl_delay.txt');
