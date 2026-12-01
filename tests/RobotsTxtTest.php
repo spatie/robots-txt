@@ -301,6 +301,35 @@ class RobotsTxtTest extends TestCase
     }
 
     #[Test]
+    public function a_full_user_agent_header_matches_the_group_of_its_product_token()
+    {
+        $robots = new RobotsTxt("User-agent: *\nDisallow: /admin/\n\nUser-agent: MyBot\nDisallow: /private/\n");
+
+        $this->assertFalse($robots->allows('/private/page', 'MyBot/1.0 (+https://example.com/bot)'));
+        $this->assertTrue($robots->allows('/admin/page', 'MyBot/1.0 (+https://example.com/bot)'));
+    }
+
+    #[Test]
+    public function a_group_without_allow_rules_does_not_get_the_allow_rules_of_the_global_group()
+    {
+        $robots = new RobotsTxt("User-agent: *\nDisallow: /\nAllow: /public/products/\n\nUser-agent: mybot\nDisallow: /public/\n");
+
+        $this->assertFalse($robots->allows('/public/products/shoes', 'mybot'));
+        $this->assertTrue($robots->allows('/public/products/shoes'));
+    }
+
+    #[Test]
+    public function groups_for_the_same_user_agent_are_combined()
+    {
+        $robots = new RobotsTxt("User-agent: mybot\nDisallow: /a/\nAllow: /a/public\n\nUser-agent: *\nDisallow: /private/\n\nUser-agent: mybot\nDisallow: /b/\n");
+
+        $this->assertFalse($robots->allows('/a/page', 'mybot'));
+        $this->assertTrue($robots->allows('/a/public', 'mybot'));
+        $this->assertFalse($robots->allows('/b/page', 'mybot'));
+        $this->assertTrue($robots->allows('/private/page', 'mybot'));
+    }
+
+    #[Test]
     public function it_can_parse_common_crawl_delay()
     {
         $robots = RobotsTxt::readFrom(__DIR__.'/data/robots_crawl_delay.txt');
@@ -376,6 +405,18 @@ class RobotsTxtTest extends TestCase
         $this->assertCount(1, $reasons);
         $this->assertEquals('*', $reasons[0]->userAgent);
         $this->assertEquals('/hello', $reasons[0]->basePath);
+    }
+
+    #[Test]
+    public function it_can_tell_why_path_is_disallowed_for_a_full_user_agent_header()
+    {
+        $robots = new RobotsTxt("User-agent: *\nDisallow: /admin/\n\nUser-agent: MyBot\nDisallow: /private/\n");
+
+        $reasons = $robots->whyDisallows('/private/page', 'MyBot/1.0 (+https://example.com/bot)');
+
+        $this->assertCount(1, $reasons);
+        $this->assertEquals('mybot', $reasons[0]->userAgent);
+        $this->assertEquals('/private/', $reasons[0]->basePath);
     }
 
     #[Test]

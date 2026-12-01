@@ -139,6 +139,11 @@ class RobotsTxt
         if ($this->allows($path, $userAgent)) {
             return null;
         }
+
+        if ($this->matchExactly) {
+            $userAgent = $this->groupFor(strtolower(trim($userAgent)));
+        }
+
         $reasons = $this->getDisallows($path, $userAgent);
         if ($userAgent !== '*') {
             $newDisallows = $this->getDisallows($path, '*');
@@ -194,7 +199,24 @@ class RobotsTxt
 
     protected function getDisallowsExactly(string $userAgent, array $disallowsPerUserAgent): array
     {
-        return $disallowsPerUserAgent[$userAgent] ?? $disallowsPerUserAgent['*'] ?? [];
+        return $disallowsPerUserAgent[$this->groupFor($userAgent)] ?? [];
+    }
+
+    /**
+     * The group named after the user agent, else the one named after its product token
+     * (`mybot/1.0 (+https://example.com)` becomes `mybot`), else `*`. See RFC 9309, section 2.2.1.
+     */
+    protected function groupFor(string $userAgent): string
+    {
+        if (array_key_exists($userAgent, $this->disallowsPerUserAgent)) {
+            return $userAgent;
+        }
+
+        if (preg_match('/^[a-z0-9_-]+/', $userAgent, $matches) && array_key_exists($matches[0], $this->disallowsPerUserAgent)) {
+            return $matches[0];
+        }
+
+        return '*';
     }
 
     protected function getDisallowsContaining(string $userAgent, array $disallowsPerUserAgent): array
@@ -311,7 +333,7 @@ class RobotsTxt
                     $treatAllowDisallowLine = false;
                     $currentUserAgents = [];
                 }
-                $disallowsPerUserAgent[$this->parseUserAgent($line)] = [];
+                $disallowsPerUserAgent[$this->parseUserAgent($line)] ??= [];
 
                 $currentUserAgents[] = &$disallowsPerUserAgent[$this->parseUserAgent($line)];
 
@@ -364,7 +386,7 @@ class RobotsTxt
                     $treatAllowDisallowLine = false;
                     $currentUserAgents = [];
                 }
-                $allowsPerUserAgent[$this->parseUserAgent($line)] = [];
+                $allowsPerUserAgent[$this->parseUserAgent($line)] ??= [];
 
                 $currentUserAgents[] = &$allowsPerUserAgent[$this->parseUserAgent($line)];
 
