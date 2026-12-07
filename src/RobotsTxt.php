@@ -441,17 +441,14 @@ class RobotsTxt
     }
 
     /**
-     * Split on any line ending (CRLF, LF or CR) and drop comments, which run from "#" to the end of the line.
-     *
-     * @return string[]
+     * @return array<int, string>
      */
     protected function splitLines(string $content): array
     {
-        return array_map(function (string $line): string {
-            $commentStart = strpos($line, '#');
-
-            return $commentStart === false ? $line : substr($line, 0, $commentStart);
-        }, preg_split('/\r\n|\r|\n/', $content));
+        return array_map(
+            fn (string $line): string => explode('#', $line, 2)[0],
+            preg_split('/\r\n|\r|\n/', $content),
+        );
     }
 
     protected function isComment(string $line): bool
