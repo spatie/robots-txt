@@ -525,4 +525,73 @@ class RobotsTxtTest extends TestCase
         $this->assertEquals('*', $reasons[3]->userAgent);
         $this->assertEquals('/hello-world', $reasons[3]->basePath);
     }
+
+    #[Test]
+    public function it_ignores_comments_at_the_end_of_a_line(): void
+    {
+        $robots = RobotsTxt::create("# full-line comment\nUser-agent: foobot # our crawler\nDisallow: /private # keep out\nAllow: /private/public#ok\nCrawl-delay: 2.5 # seconds\n");
+
+        $this->assertFalse($robots->allows('/private', 'foobot'));
+        $this->assertTrue($robots->allows('/private/public', 'foobot'));
+        $this->assertTrue($robots->allows('/other', 'foobot'));
+        $this->assertSame('2.5', $robots->crawlDelay('foobot'));
+        $this->assertSame('/private', $robots->whyDisallows('/private/page', 'foobot')[0]->basePath);
+    }
+
+    #[Test]
+    public function it_preserves_percent_encoded_hashes_in_rules(): void
+    {
+        $robots = RobotsTxt::create("User-agent: *\nDisallow: /private%23part#comment\nAllow: /private%23part/public#comment\n");
+
+        $this->assertFalse($robots->allows('/private%23part'));
+        $this->assertTrue($robots->allows('/private'));
+        $this->assertTrue($robots->allows('/private%23part/public'));
+    }
+
+    #[Test]
+    public function comment_lines_do_not_separate_user_agents_or_create_rules(): void
+    {
+        $robots = RobotsTxt::create("User-agent: foobot\n \t# comment\n\nUser-agent: barbot\nDisallow: # empty rule\nAllow: # empty rule\nCrawl-delay: 1.5\n");
+
+        foreach (['foobot', 'barbot'] as $userAgent) {
+            $this->assertTrue($robots->allows('/anything', $userAgent));
+            $this->assertSame('1.5', $robots->crawlDelay($userAgent));
+        }
+    }
+
+    #[Test]
+    public function it_allows_tabs_after_the_colon(): void
+    {
+        $robots = RobotsTxt::create("User-agent:\t foobot\t\nDisallow: \t/private\t\nAllow:\t/private/public\t\nCrawl-delay:\t5\t\n");
+
+        $this->assertFalse($robots->allows('/private', 'foobot'));
+        $this->assertTrue($robots->allows('/private/public', 'foobot'));
+        $this->assertTrue($robots->allows('/other', 'foobot'));
+        $this->assertSame('5', $robots->crawlDelay('foobot'));
+    }
+
+    #[Test]
+    public function it_splits_lines_on_any_line_ending(): void
+    {
+        foreach (["\n", "\r\n", "\r"] as $lineEnding) {
+            $robots = RobotsTxt::create(implode($lineEnding, ['User-agent: foobot', 'Disallow: /private', 'Allow: /private/public', 'Crawl-delay: 2.5', 'User-agent: barbot', 'Disallow: /', 'Crawl-delay: 7']));
+
+            $this->assertFalse($robots->allows('/private', 'foobot'), json_encode($lineEnding));
+            $this->assertTrue($robots->allows('/private/public', 'foobot'), json_encode($lineEnding));
+            $this->assertTrue($robots->allows('/other', 'foobot'), json_encode($lineEnding));
+            $this->assertFalse($robots->allows('/other', 'barbot'), json_encode($lineEnding));
+            $this->assertSame('2.5', $robots->crawlDelay('foobot'));
+            $this->assertSame('7', $robots->crawlDelay('barbot'));
+        }
+    }
+
+    #[Test]
+    public function it_splits_mixed_line_endings(): void
+    {
+        $robots = RobotsTxt::create("User-agent: foobot\rDisallow: /private\r\nAllow: /private/public\nCrawl-delay: 3\r");
+
+        $this->assertFalse($robots->allows('/private', 'foobot'));
+        $this->assertTrue($robots->allows('/private/public', 'foobot'));
+        $this->assertSame('3', $robots->crawlDelay('foobot'));
+    }
 }

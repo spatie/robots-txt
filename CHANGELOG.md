@@ -2,6 +2,20 @@
 
 All notable changes to `robots-txt` will be documented in this file
 
+## 2.6.1 - 2026-12-07
+
+### What's changed
+
+- Fix trailing `#` comments in user-agent, Allow, Disallow, and Crawl-delay records. Percent-encoded `%23` remains part of a path.
+- Accept tabs after directive colons and parse CR, LF, CRLF, and mixed line endings independently of the host platform.
+- Simplify comment stripping and add regression coverage for empty commented rules, comment-only lines between user agents, and mixed whitespace.
+
+Thanks to @bardrop for the parsing fixes in #93. Review follow-up and regression tests are in #95.
+
+No public API, dependency, or PHP requirement changes. Group selection is unchanged; #94 is not included.
+
+**Full Changelog**: https://github.com/spatie/robots-txt/compare/2.6.0...2.6.1
+
 ## 2.6.0 - 2026-11-06
 
 ### Compatibility
