@@ -140,9 +140,7 @@ class RobotsTxt
             return null;
         }
 
-        if ($this->matchExactly) {
-            $userAgent = $this->groupFor(strtolower(trim($userAgent)));
-        }
+        $userAgent = $this->groupFor(strtolower(trim($userAgent)));
 
         $reasons = $this->getDisallows($path, $userAgent);
         if ($userAgent !== '*') {
@@ -174,7 +172,7 @@ class RobotsTxt
             ? $this->crawlDelaysPerUserAgent
             : array_filter($this->crawlDelaysPerUserAgent, fn ($key) => $key !== '*', ARRAY_FILTER_USE_KEY);
 
-        $normalizedUserAgent = strtolower(trim($userAgent ?? ''));
+        $normalizedUserAgent = $this->productToken(strtolower(trim($userAgent ?? '')));
 
         if (isset($crawlDelaysPerUserAgent[$normalizedUserAgent])) {
             return $crawlDelaysPerUserAgent[$normalizedUserAgent];

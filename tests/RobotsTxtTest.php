@@ -312,11 +312,13 @@ class RobotsTxtTest extends TestCase
     #[Test]
     public function a_group_named_with_a_version_matches_its_product_token()
     {
-        $robots = new RobotsTxt("User-agent: *\nDisallow: /admin/\n\nUser-agent: MyBot/1.0\nDisallow: /private/\n");
+        $robots = new RobotsTxt("User-agent: *\nDisallow: /admin/\n\nUser-agent: MyBot/1.0\nDisallow: /private/\nCrawl-delay: 10\n");
 
         $this->assertFalse($robots->allows('/private/page', 'MyBot'));
         $this->assertFalse($robots->allows('/private/page', 'MyBot/2.0 (+https://example.com/bot)'));
         $this->assertTrue($robots->allows('/admin/page', 'MyBot'));
+        $this->assertSame('10', $robots->crawlDelay('MyBot/1.0'));
+        $this->assertCount(1, $robots->withPartialMatches()->whyDisallows('/private/page', 'MyBot/1.0'));
     }
 
     #[Test]
