@@ -203,20 +203,21 @@ class RobotsTxt
     }
 
     /**
-     * The group named after the user agent, else the one named after its product token
-     * (`mybot/1.0 (+https://example.com)` becomes `mybot`), else `*`. See RFC 9309, section 2.2.1.
+     * The group named after the product token of the user agent, else `*`. See RFC 9309, section 2.2.1.
      */
     protected function groupFor(string $userAgent): string
     {
-        if (array_key_exists($userAgent, $this->disallowsPerUserAgent)) {
-            return $userAgent;
-        }
+        $productToken = $this->productToken($userAgent);
 
-        if (preg_match('/^[a-z0-9_-]+/', $userAgent, $matches) && array_key_exists($matches[0], $this->disallowsPerUserAgent)) {
-            return $matches[0];
-        }
+        return array_key_exists($productToken, $this->disallowsPerUserAgent) ? $productToken : '*';
+    }
 
-        return '*';
+    /**
+     * `mybot/1.0 (+https://example.com)` becomes `mybot`.
+     */
+    protected function productToken(string $userAgent): string
+    {
+        return preg_match('/^[a-z0-9_-]+/', $userAgent, $matches) ? $matches[0] : $userAgent;
     }
 
     protected function getDisallowsContaining(string $userAgent, array $disallowsPerUserAgent): array
@@ -490,7 +491,7 @@ class RobotsTxt
 
     protected function parseUserAgent(string $line): string
     {
-        return trim(str_replace('user-agent', '', strtolower(trim($line))), ": \t");
+        return $this->productToken(trim(str_replace('user-agent', '', strtolower(trim($line))), ": \t"));
     }
 
     protected function parseDisallow(string $line): string

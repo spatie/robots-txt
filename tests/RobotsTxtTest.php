@@ -310,6 +310,16 @@ class RobotsTxtTest extends TestCase
     }
 
     #[Test]
+    public function a_group_named_with_a_version_matches_its_product_token()
+    {
+        $robots = new RobotsTxt("User-agent: *\nDisallow: /admin/\n\nUser-agent: MyBot/1.0\nDisallow: /private/\n");
+
+        $this->assertFalse($robots->allows('/private/page', 'MyBot'));
+        $this->assertFalse($robots->allows('/private/page', 'MyBot/2.0 (+https://example.com/bot)'));
+        $this->assertTrue($robots->allows('/admin/page', 'MyBot'));
+    }
+
+    #[Test]
     public function a_group_without_allow_rules_does_not_get_the_allow_rules_of_the_global_group()
     {
         $robots = new RobotsTxt("User-agent: *\nDisallow: /\nAllow: /public/products/\n\nUser-agent: mybot\nDisallow: /public/\n");
