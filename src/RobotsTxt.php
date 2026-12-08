@@ -447,7 +447,7 @@ class RobotsTxt
     {
         return array_map(
             fn (string $line): string => explode('#', $line, 2)[0],
-            preg_split('/\r\n|\r|\n/', $content),
+            preg_split('/\r\n|\r|\n/', preg_replace('/^\xEF\xBB\xBF/', '', $content)),
         );
     }
 

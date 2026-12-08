@@ -553,4 +553,14 @@ class RobotsTxtTest extends TestCase
         $this->assertTrue($robots->allows('/private/public', 'foobot'));
         $this->assertSame('3', $robots->crawlDelay('foobot'));
     }
+
+    #[Test]
+    public function it_ignores_a_utf8_byte_order_mark(): void
+    {
+        $robots = RobotsTxt::create("\xEF\xBB\xBFUser-agent: *\nDisallow: /\nAllow: /public\nCrawl-delay: 4\n");
+
+        $this->assertFalse($robots->allows('/', 'foobot'));
+        $this->assertTrue($robots->allows('/public', 'foobot'));
+        $this->assertSame('4', $robots->crawlDelay('foobot'));
+    }
 }
