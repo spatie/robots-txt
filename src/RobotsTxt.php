@@ -139,6 +139,9 @@ class RobotsTxt
         if ($this->allows($path, $userAgent)) {
             return null;
         }
+
+        $userAgent = $this->groupFor(strtolower(trim($userAgent)));
+
         $reasons = $this->getDisallows($path, $userAgent);
         if ($userAgent !== '*') {
             $newDisallows = $this->getDisallows($path, '*');
@@ -169,7 +172,7 @@ class RobotsTxt
             ? $this->crawlDelaysPerUserAgent
             : array_filter($this->crawlDelaysPerUserAgent, fn ($key) => $key !== '*', ARRAY_FILTER_USE_KEY);
 
-        $normalizedUserAgent = strtolower(trim($userAgent ?? ''));
+        $normalizedUserAgent = $this->productToken(strtolower(trim($userAgent ?? '')));
 
         if (isset($crawlDelaysPerUserAgent[$normalizedUserAgent])) {
             return $crawlDelaysPerUserAgent[$normalizedUserAgent];
@@ -194,7 +197,25 @@ class RobotsTxt
 
     protected function getDisallowsExactly(string $userAgent, array $disallowsPerUserAgent): array
     {
-        return $disallowsPerUserAgent[$userAgent] ?? $disallowsPerUserAgent['*'] ?? [];
+        return $disallowsPerUserAgent[$this->groupFor($userAgent)] ?? [];
+    }
+
+    /**
+     * The group named after the product token of the user agent, else `*`. See RFC 9309, section 2.2.1.
+     */
+    protected function groupFor(string $userAgent): string
+    {
+        $productToken = $this->productToken($userAgent);
+
+        return array_key_exists($productToken, $this->disallowsPerUserAgent) ? $productToken : '*';
+    }
+
+    /**
+     * `mybot/1.0 (+https://example.com)` becomes `mybot`.
+     */
+    protected function productToken(string $userAgent): string
+    {
+        return preg_match('~^[^/\s]+~', $userAgent, $matches) ? $matches[0] : $userAgent;
     }
 
     protected function getDisallowsContaining(string $userAgent, array $disallowsPerUserAgent): array
@@ -311,7 +332,7 @@ class RobotsTxt
                     $treatAllowDisallowLine = false;
                     $currentUserAgents = [];
                 }
-                $disallowsPerUserAgent[$this->parseUserAgent($line)] = [];
+                $disallowsPerUserAgent[$this->parseUserAgent($line)] ??= [];
 
                 $currentUserAgents[] = &$disallowsPerUserAgent[$this->parseUserAgent($line)];
 
@@ -364,7 +385,7 @@ class RobotsTxt
                     $treatAllowDisallowLine = false;
                     $currentUserAgents = [];
                 }
-                $allowsPerUserAgent[$this->parseUserAgent($line)] = [];
+                $allowsPerUserAgent[$this->parseUserAgent($line)] ??= [];
 
                 $currentUserAgents[] = &$allowsPerUserAgent[$this->parseUserAgent($line)];
 
@@ -468,7 +489,7 @@ class RobotsTxt
 
     protected function parseUserAgent(string $line): string
     {
-        return trim(str_replace('user-agent', '', strtolower(trim($line))), ": \t");
+        return $this->productToken(trim(str_replace('user-agent', '', strtolower(trim($line))), ": \t"));
     }
 
     protected function parseDisallow(string $line): string

@@ -301,6 +301,88 @@ class RobotsTxtTest extends TestCase
     }
 
     #[Test]
+    public function a_full_user_agent_header_matches_the_group_of_its_product_token()
+    {
+        $robots = new RobotsTxt("User-agent: *\nDisallow: /admin/\n\nUser-agent: MyBot\nDisallow: /private/\n");
+
+        $this->assertFalse($robots->allows('/private/page', 'MyBot/1.0 (+https://example.com/bot)'));
+        $this->assertTrue($robots->allows('/admin/page', 'MyBot/1.0 (+https://example.com/bot)'));
+    }
+
+    #[Test]
+    public function a_group_named_with_a_version_matches_its_product_token()
+    {
+        $robots = new RobotsTxt("User-agent: *\nDisallow: /admin/\n\nUser-agent: MyBot/1.0\nDisallow: /private/\nCrawl-delay: 10\n");
+
+        $this->assertFalse($robots->allows('/private/page', 'MyBot'));
+        $this->assertFalse($robots->allows('/private/page', 'MyBot/2.0 (+https://example.com/bot)'));
+        $this->assertTrue($robots->allows('/admin/page', 'MyBot'));
+        $this->assertSame('10', $robots->crawlDelay('MyBot/1.0'));
+        $this->assertCount(1, $robots->withPartialMatches()->whyDisallows('/private/page', 'MyBot/1.0'));
+    }
+
+    #[Test]
+    public function a_group_without_allow_rules_does_not_get_the_allow_rules_of_the_global_group()
+    {
+        $robots = new RobotsTxt("User-agent: *\nDisallow: /\nAllow: /public/products/\n\nUser-agent: mybot\nDisallow: /public/\n");
+
+        $this->assertFalse($robots->allows('/public/products/shoes', 'mybot'));
+        $this->assertTrue($robots->allows('/public/products/shoes'));
+    }
+
+    #[Test]
+    public function groups_for_the_same_user_agent_are_combined()
+    {
+        $robots = new RobotsTxt("User-agent: mybot\nDisallow: /a/\nAllow: /a/public\n\nUser-agent: *\nDisallow: /private/\n\nUser-agent: mybot\nDisallow: /b/\n");
+
+        $this->assertFalse($robots->allows('/a/page', 'mybot'));
+        $this->assertTrue($robots->allows('/a/public', 'mybot'));
+        $this->assertFalse($robots->allows('/b/page', 'mybot'));
+        $this->assertTrue($robots->allows('/private/page', 'mybot'));
+    }
+
+    #[Test]
+    public function product_tokens_preserve_existing_user_agent_names_with_punctuation(): void
+    {
+        $robots = new RobotsTxt("User-agent: Bot.One\nDisallow: /one/\nCrawl-delay: 3\n\nUser-agent: Bot.Two\nDisallow: /two/\nCrawl-delay: 7\n");
+
+        foreach (['Bot.One', 'BOT.ONE/1.0 (+https://example.com)'] as $userAgent) {
+            $this->assertFalse($robots->allows('/one/page', $userAgent));
+            $this->assertTrue($robots->allows('/two/page', $userAgent));
+            $this->assertSame('3', $robots->crawlDelay($userAgent));
+            $this->assertSame('bot.one', $robots->whyDisallows('/one/page', $userAgent)[0]->userAgent);
+        }
+
+        $this->assertTrue($robots->withPartialMatches()->allows('/two/page', 'Bot.One'));
+        $this->assertFalse($robots->allows('/two/page', 'Bot.Two'));
+    }
+
+    #[Test]
+    public function an_empty_named_group_does_not_use_global_rules(): void
+    {
+        $robots = new RobotsTxt("User-agent: *\nDisallow: /\n\nUser-agent: MyBot\n");
+
+        $this->assertTrue($robots->allows('/private', 'mybot'));
+        $this->assertNull($robots->whyDisallows('/private', 'MyBot/1.0'));
+        $this->assertFalse($robots->allows('/private', 'OtherBot'));
+        $this->assertTrue($robots->ignoreGlobalGroup()->allows('/private', 'OtherBot'));
+    }
+
+    #[Test]
+    public function repeated_groups_combine_allows_for_shared_agents_and_global_rules(): void
+    {
+        $robots = new RobotsTxt("User-agent: MyBot\nUser-agent: OtherBot\nDisallow: /private/\n\nUser-agent: *\nDisallow: /global/\n\nUser-agent: MYBOT/1.0\nAllow: /private/public/\n\nUser-agent: *\nDisallow: /other/\n");
+
+        $this->assertFalse($robots->allows('/private/page', 'MyBot'));
+        $this->assertTrue($robots->allows('/private/public/page', 'MyBot'));
+        $this->assertFalse($robots->allows('/private/public/page', 'OtherBot'));
+        $this->assertFalse($robots->allows('/global/page', 'UnknownBot'));
+        $this->assertFalse($robots->allows('/other/page', 'UnknownBot'));
+        $this->assertTrue($robots->allows('/global/page', 'MyBot'));
+        $this->assertTrue($robots->allows('/other/page', 'MyBot'));
+    }
+
+    #[Test]
     public function it_can_parse_common_crawl_delay()
     {
         $robots = RobotsTxt::readFrom(__DIR__.'/data/robots_crawl_delay.txt');
@@ -376,6 +458,18 @@ class RobotsTxtTest extends TestCase
         $this->assertCount(1, $reasons);
         $this->assertEquals('*', $reasons[0]->userAgent);
         $this->assertEquals('/hello', $reasons[0]->basePath);
+    }
+
+    #[Test]
+    public function it_can_tell_why_path_is_disallowed_for_a_full_user_agent_header()
+    {
+        $robots = new RobotsTxt("User-agent: *\nDisallow: /admin/\n\nUser-agent: MyBot\nDisallow: /private/\n");
+
+        $reasons = $robots->whyDisallows('/private/page', 'MyBot/1.0 (+https://example.com/bot)');
+
+        $this->assertCount(1, $reasons);
+        $this->assertEquals('mybot', $reasons[0]->userAgent);
+        $this->assertEquals('/private/', $reasons[0]->basePath);
     }
 
     #[Test]
