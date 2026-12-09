@@ -215,7 +215,7 @@ class RobotsTxt
      */
     protected function productToken(string $userAgent): string
     {
-        return preg_match('/^[a-z0-9_-]+/', $userAgent, $matches) ? $matches[0] : $userAgent;
+        return preg_match('~^[^/\s]+~', $userAgent, $matches) ? $matches[0] : $userAgent;
     }
 
     protected function getDisallowsContaining(string $userAgent, array $disallowsPerUserAgent): array
