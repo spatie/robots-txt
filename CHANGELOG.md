@@ -2,6 +2,21 @@
 
 All notable changes to `robots-txt` will be documented in this file
 
+## 2.6.2 - 2026-12-09
+
+### What changed
+
+- Select named user-agent groups case-insensitively without inheriting Allow rules from the wildcard group. Fall back to the wildcard group only when no named group exists, including for empty named groups.
+- Match leading product names in versioned user-agent strings and versioned group names. For example, GPTBot/1.1 (+https://openai.com/gptbot) matches GPTBot, and User-agent: GPTBot/1.0 applies to GPTBot.
+- Combine Allow and Disallow rules from repeated groups, including shared user-agent lists and repeated wildcard groups.
+- Look up crawl delays and disallow explanations using normalized product names while preserving existing names containing punctuation, such as Bot.One and Bot.Two.
+
+Thanks to @mattiasgeniar for #94 and @prakash for testing and reporting the reverse versioned-group case.
+
+No public API, dependency, or PHP requirement changes. Existing partial-match opt-in and crawl-delay fallback behavior are preserved.
+
+**Full changelog**: https://github.com/spatie/robots-txt/compare/2.6.1...2.6.2
+
 ## 2.6.1 - 2026-12-07
 
 ### What's changed
@@ -65,7 +80,7 @@ Send user agent header with file_get_contents requests to prevent Cloudflare and
 
 ### What's Changed
 
-* Bump stefanzweifel/git-auto-commit-action from 6 to 7 by @dependabot[bot] in https://github.com/spatie/robots-txt/pull/78
+* Bump stefanzweifel/git-auto-commit-action from 6 to 7 by @dependabot\[bot\] in https://github.com/spatie/robots-txt/pull/78
 * Revert meta content change by @Nathanw in https://github.com/spatie/robots-txt/pull/80
 
 ### New Contributors
@@ -78,8 +93,8 @@ Send user agent header with file_get_contents requests to prevent Cloudflare and
 
 ### What's Changed
 
-* Bump aglipanci/laravel-pint-action from 2.5 to 2.6 by @dependabot[bot] in https://github.com/spatie/robots-txt/pull/73
-* Bump actions/checkout from 4 to 5 by @dependabot[bot] in https://github.com/spatie/robots-txt/pull/72
+* Bump aglipanci/laravel-pint-action from 2.5 to 2.6 by @dependabot\[bot\] in https://github.com/spatie/robots-txt/pull/73
+* Bump actions/checkout from 4 to 5 by @dependabot\[bot\] in https://github.com/spatie/robots-txt/pull/72
 * Update issue template by @AlexVanderbist in https://github.com/spatie/robots-txt/pull/77
 * fix(#75) : fix an issue that subsequence file_get_contents calls can cause 429 status error by @sebestenyb in https://github.com/spatie/robots-txt/pull/76
 
