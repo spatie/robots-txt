@@ -640,6 +640,21 @@ class RobotsTxtTest extends TestCase
     }
 
     #[Test]
+    public function non_ascii_characters_in_rules_match_percent_encoded_urls(): void
+    {
+        $robots = RobotsTxt::create("User-agent: *\nDisallow: /café/\nAllow: /café/menu\nDisallow: /%e3%83%84\n");
+
+        $this->assertFalse($robots->allows('https://example.com/caf%C3%A9/'));
+        $this->assertTrue($robots->allows('https://example.com/caf%C3%A9/menu'));
+        $this->assertFalse($robots->allows('https://example.com/%E3%83%84'));
+        $this->assertCount(1, $robots->whyDisallows('/caf%C3%A9/', 'mybot'));
+
+        $this->assertFalse($robots->allows('/café/'));
+        $this->assertTrue($robots->allows('/café/menu'));
+        $this->assertFalse($robots->allows('/caf%c3%a9/'));
+    }
+
+    #[Test]
     public function comment_lines_do_not_separate_user_agents_or_create_rules(): void
     {
         $robots = RobotsTxt::create("User-agent: foobot\n \t# comment\n\nUser-agent: barbot\nDisallow: # empty rule\nAllow: # empty rule\nCrawl-delay: 1.5\n");
