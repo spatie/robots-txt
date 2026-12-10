@@ -83,9 +83,8 @@ class RobotsTxt
         $parts = parse_url($url);
 
         if ($parts !== false) {
-            if (isset($parts['path'])) {
-                $requestUri .= $parts['path'];
-            }
+            // a URL without a path, like `https://example.com`, points to the root path
+            $requestUri .= ($parts['path'] ?? '') !== '' ? $parts['path'] : '/';
 
             if (isset($parts['query'])) {
                 $requestUri .= '?'.$parts['query'];

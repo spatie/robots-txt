@@ -133,6 +133,21 @@ class RobotsTxtTest extends TestCase
     }
 
     #[Test]
+    public function a_url_without_a_path_is_matched_as_the_root_path(): void
+    {
+        $robots = new RobotsTxt("User-agent: *\nDisallow: /\n");
+
+        $this->assertFalse($robots->allows('https://example.com'));
+        $this->assertFalse($robots->allows('https://example.com?page=2'));
+        $this->assertFalse($robots->allows('https://example.com#top'));
+
+        $robots = new RobotsTxt("User-agent: *\nAllow: /$\nDisallow: /\n");
+
+        $this->assertTrue($robots->allows('https://example.com'));
+        $this->assertFalse($robots->allows('https://example.com?page=2'));
+    }
+
+    #[Test]
     public function the_allows_user_agent_check_is_case_insensitive()
     {
         $robots = RobotsTxt::readFrom(__DIR__.'/data/robots.txt');
