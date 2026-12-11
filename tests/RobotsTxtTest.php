@@ -3,6 +3,7 @@
 namespace Spatie\Robots\Tests;
 
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Spatie\Robots\RobotsTxt;
 
 class RobotsTxtTest extends TestCase
@@ -555,12 +556,18 @@ class RobotsTxtTest extends TestCase
     }
 
     #[Test]
-    public function it_ignores_a_utf8_byte_order_mark(): void
+    #[TestWith(["\n", ''])]
+    #[TestWith(["\r\n", ''])]
+    #[TestWith(["\n", "\xEF\xBB\xBF"])]
+    #[TestWith(["\r\n", "\xEF\xBB\xBF"])]
+    public function it_parses_rules_with_or_without_a_utf8_byte_order_mark(string $lineEnding, string $prefix): void
     {
-        $robots = RobotsTxt::create("\xEF\xBB\xBFUser-agent: *\nDisallow: /\nAllow: /public\nCrawl-delay: 4\n");
+        $content = $prefix.implode($lineEnding, ['User-agent: *', 'Disallow: /', 'Allow: /public', 'Crawl-delay: 4', '']);
+        $robots = RobotsTxt::create($content);
 
         $this->assertFalse($robots->allows('/', 'foobot'));
         $this->assertTrue($robots->allows('/public', 'foobot'));
         $this->assertSame('4', $robots->crawlDelay('foobot'));
+        $this->assertSame($content, $robots->content);
     }
 }
