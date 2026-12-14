@@ -580,6 +580,37 @@ class RobotsTxtTest extends TestCase
     }
 
     #[Test]
+    public function it_can_tell_why_path_is_disallowed_by_a_wildcard_rule(): void
+    {
+        $robots = new RobotsTxt("User-agent: *\nDisallow: /*?add-to-cart=\nDisallow: /*.pdf$\n");
+
+        $this->assertSame('/*?add-to-cart=', $robots->whyDisallows('/shop?add-to-cart=12', 'google')[0]->basePath);
+        $this->assertSame('/*.pdf$', $robots->whyDisallows('/files/report.pdf', 'google')[0]->basePath);
+    }
+
+    #[Test]
+    public function it_can_tell_why_a_full_url_is_disallowed(): void
+    {
+        $robots = new RobotsTxt("User-agent: *\nDisallow: /private\n");
+
+        $reasons = $robots->whyDisallows('https://example.com/private/page', 'google');
+
+        $this->assertCount(1, $reasons);
+        $this->assertSame('/private', $reasons[0]->basePath);
+    }
+
+    #[Test]
+    public function it_does_not_give_an_empty_disallow_as_a_reason(): void
+    {
+        $robots = new RobotsTxt("User-agent: *\nDisallow:\n\nUser-agent: google\nDisallow: /hello\n");
+
+        $reasons = $robots->whyDisallows('/hello', 'google');
+
+        $this->assertCount(1, $reasons);
+        $this->assertSame('google', $reasons[0]->userAgent);
+    }
+
+    #[Test]
     public function it_ignores_comments_at_the_end_of_a_line(): void
     {
         $robots = RobotsTxt::create("# full-line comment\nUser-agent: foobot # our crawler\nDisallow: /private # keep out\nAllow: /private/public#ok\nCrawl-delay: 2.5 # seconds\n");

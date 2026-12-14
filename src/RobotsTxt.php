@@ -78,21 +78,7 @@ class RobotsTxt
 
     public function allows(string $url, ?string $userAgent = '*'): bool
     {
-        $requestUri = '';
-
-        $parts = parse_url($url);
-
-        if ($parts !== false) {
-            if (isset($parts['path'])) {
-                $requestUri .= $parts['path'];
-            }
-
-            if (isset($parts['query'])) {
-                $requestUri .= '?'.$parts['query'];
-            } elseif ($this->hasEmptyQueryString($url)) {
-                $requestUri .= '?';
-            }
-        }
+        $requestUri = $this->requestUri($url);
 
         $disallowsPerUserAgent = $this->includeGlobalGroup
             ? $this->disallowsPerUserAgent
@@ -141,14 +127,39 @@ class RobotsTxt
         }
 
         $userAgent = $this->groupFor(strtolower(trim($userAgent)));
+        $requestUri = $this->requestUri($path);
 
-        $reasons = $this->getDisallows($path, $userAgent);
+        $reasons = $this->getDisallows($requestUri, $userAgent);
         if ($userAgent !== '*') {
-            $newDisallows = $this->getDisallows($path, '*');
+            $newDisallows = $this->getDisallows($requestUri, '*');
             $reasons = array_merge($reasons, $newDisallows);
         }
 
         return $reasons;
+    }
+
+    /**
+     * The path and query of a URL, the part that robots.txt rules are matched against.
+     */
+    protected function requestUri(string $url): string
+    {
+        $requestUri = '';
+
+        $parts = parse_url($url);
+
+        if ($parts !== false) {
+            if (isset($parts['path'])) {
+                $requestUri .= $parts['path'];
+            }
+
+            if (isset($parts['query'])) {
+                $requestUri .= '?'.$parts['query'];
+            } elseif ($this->hasEmptyQueryString($url)) {
+                $requestUri .= '?';
+            }
+        }
+
+        return $requestUri;
     }
 
     /**
@@ -158,7 +169,7 @@ class RobotsTxt
     {
         $reasons = [];
         foreach (array_keys($this->disallowsPerUserAgent[$userAgent] ?? []) as $disallowedPath) {
-            if (str_starts_with($path, $disallowedPath)) {
+            if ($this->pathMatches($path, $disallowedPath)) {
                 $reasons[] = new Disallow($userAgent, $disallowedPath);
             }
         }
