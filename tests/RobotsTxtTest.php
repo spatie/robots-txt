@@ -138,13 +138,35 @@ class RobotsTxtTest extends TestCase
         $robots = new RobotsTxt("User-agent: *\nDisallow: /\n");
 
         $this->assertFalse($robots->allows('https://example.com'));
+        $this->assertFalse($robots->allows('https://example.com/'));
         $this->assertFalse($robots->allows('https://example.com?page=2'));
         $this->assertFalse($robots->allows('https://example.com#top'));
+        $this->assertFalse($robots->allows('https://example.com?page=2#top'));
+        $this->assertFalse($robots->allows('https://example.com?'));
 
         $robots = new RobotsTxt("User-agent: *\nAllow: /$\nDisallow: /\n");
 
         $this->assertTrue($robots->allows('https://example.com'));
+        $this->assertTrue($robots->allows('https://example.com/'));
+        $this->assertTrue($robots->allows('https://example.com#top'));
         $this->assertFalse($robots->allows('https://example.com?page=2'));
+        $this->assertFalse($robots->allows('https://example.com?page=2#top'));
+        $this->assertFalse($robots->allows('https://example.com?'));
+        $this->assertFalse($robots->allows('https://example.com?#top'));
+        $this->assertFalse($robots->allows('https://example.com/other'));
+    }
+
+    #[Test]
+    public function a_query_rule_matches_a_url_without_a_path_and_ignores_its_fragment(): void
+    {
+        $robots = new RobotsTxt("User-agent: *\nDisallow: /?page=2$\n");
+
+        $this->assertFalse($robots->allows('https://example.com?page=2'));
+        $this->assertFalse($robots->allows('https://example.com?page=2#top'));
+        $this->assertFalse($robots->allows('https://example.com/?page=2'));
+        $this->assertTrue($robots->allows('https://example.com?page=3'));
+        $this->assertTrue($robots->allows('https://example.com#page=2'));
+        $this->assertTrue($robots->allows('https://example.com/other?page=2'));
     }
 
     #[Test]
