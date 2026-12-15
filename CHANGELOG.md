@@ -2,6 +2,19 @@
 
 All notable changes to `robots-txt` will be documented in this file
 
+## 2.6.4 - 2026-12-15
+
+### What changed
+
+- Ignore a UTF-8 byte order mark at the start of robots.txt so the first User-agent group and its rules are parsed correctly. Fixes #96 via #97.
+- Cover LF and CRLF files with and without a BOM, including Allow, Disallow, crawl delay, and preservation of the original content.
+
+Thanks to @MohannadElemary for the fix.
+
+No public API, dependency, or PHP requirement changes.
+
+**Full changelog**: https://github.com/spatie/robots-txt/compare/2.6.3...2.6.4
+
 ## 2.6.3 - 2026-12-15
 
 ### What changed
