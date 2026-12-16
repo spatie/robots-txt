@@ -655,6 +655,62 @@ class RobotsTxtTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['/café/', '/caf%C3%A9/'])]
+    #[TestWith(['/caf%c3%a9/', '/café/'])]
+    #[TestWith(['/ツ/😀/', '/%e3%83%84/%f0%9f%98%80/'])]
+    #[TestWith(['/search?q=café', '/search?q=caf%c3%a9'])]
+    public function encoded_and_unencoded_paths_match_the_same_rules(string $rule, string $path): void
+    {
+        $robots = RobotsTxt::create("User-agent: *\nDisallow: {$rule}\nAllow: {$rule}public\n");
+
+        $this->assertFalse($robots->allows($path));
+        $this->assertFalse($robots->allows('https://example.com'.$path));
+        $this->assertTrue($robots->allows($path.'public'));
+        $this->assertTrue($robots->allows('/unrelated'));
+
+        $reasons = $robots->whyDisallows($path, 'mybot');
+
+        $this->assertCount(1, $reasons);
+        $this->assertSame('*', $reasons[0]->userAgent);
+    }
+
+    #[Test]
+    public function encoding_preserves_wildcards_anchors_and_rule_precedence(): void
+    {
+        $robots = RobotsTxt::create("User-agent: *\nDisallow: /café/*$\nAllow: /caf%c3%a9/public\nDisallow: /café/public/private\n");
+
+        $this->assertFalse($robots->allows('/caf%C3%A9/menu'));
+        $this->assertTrue($robots->allows('/café/public/page'));
+        $this->assertFalse($robots->allows('/caf%c3%a9/public/private/page'));
+        $this->assertTrue($robots->allows('/caf%C3%A9'));
+        $this->assertTrue($robots->allows('/prefix/caf%C3%A9/menu'));
+
+        $robots = RobotsTxt::create("User-agent: *\nDisallow: /café\nAllow: /caf%c3%a9\n");
+
+        $this->assertTrue($robots->allows('/café/menu'));
+
+        $robots = RobotsTxt::create("User-agent: *\nDisallow: /café$\n");
+
+        $this->assertFalse($robots->allows('/caf%C3%A9'));
+        $this->assertTrue($robots->allows('/caf%C3%A9/menu'));
+        $this->assertTrue($robots->allows('/CAF%C3%A9'));
+    }
+
+    #[Test]
+    #[TestWith(['/café%2fsecret', '/caf%C3%A9%2Fsecret', '/café/secret'])]
+    #[TestWith(['/café%2A', '/caf%C3%A9%2a', '/caféX'])]
+    #[TestWith(['/café%24', '/caf%C3%A9%24', '/café'])]
+    #[TestWith(['/café%252F', '/caf%C3%A9%252F', '/café%2F'])]
+    #[TestWith(['/café%zz', '/caf%C3%A9%zz', '/café%ZZ'])]
+    public function encoding_preserves_reserved_double_encoded_and_invalid_escapes(string $rule, string $matchingPath, string $differentPath): void
+    {
+        $robots = RobotsTxt::create("User-agent: *\nDisallow: {$rule}\n");
+
+        $this->assertFalse($robots->allows($matchingPath));
+        $this->assertTrue($robots->allows($differentPath));
+    }
+
+    #[Test]
     public function comment_lines_do_not_separate_user_agents_or_create_rules(): void
     {
         $robots = RobotsTxt::create("User-agent: foobot\n \t# comment\n\nUser-agent: barbot\nDisallow: # empty rule\nAllow: # empty rule\nCrawl-delay: 1.5\n");
