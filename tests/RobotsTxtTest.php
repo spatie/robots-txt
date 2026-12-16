@@ -3,6 +3,7 @@
 namespace Spatie\Robots\Tests;
 
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Spatie\Robots\RobotsTxt;
 
 class RobotsTxtTest extends TestCase
@@ -130,6 +131,43 @@ class RobotsTxtTest extends TestCase
         $this->assertTrue($robots->allows('/en/admin?id=123'));
         $this->assertFalse($robots->allows('/en/admin?print'));
         $this->assertFalse($robots->allows('/en/admin?print=true'));
+    }
+
+    #[Test]
+    public function a_url_without_a_path_is_matched_as_the_root_path(): void
+    {
+        $robots = new RobotsTxt("User-agent: *\nDisallow: /\n");
+
+        $this->assertFalse($robots->allows('https://example.com'));
+        $this->assertFalse($robots->allows('https://example.com/'));
+        $this->assertFalse($robots->allows('https://example.com?page=2'));
+        $this->assertFalse($robots->allows('https://example.com#top'));
+        $this->assertFalse($robots->allows('https://example.com?page=2#top'));
+        $this->assertFalse($robots->allows('https://example.com?'));
+
+        $robots = new RobotsTxt("User-agent: *\nAllow: /$\nDisallow: /\n");
+
+        $this->assertTrue($robots->allows('https://example.com'));
+        $this->assertTrue($robots->allows('https://example.com/'));
+        $this->assertTrue($robots->allows('https://example.com#top'));
+        $this->assertFalse($robots->allows('https://example.com?page=2'));
+        $this->assertFalse($robots->allows('https://example.com?page=2#top'));
+        $this->assertFalse($robots->allows('https://example.com?'));
+        $this->assertFalse($robots->allows('https://example.com?#top'));
+        $this->assertFalse($robots->allows('https://example.com/other'));
+    }
+
+    #[Test]
+    public function a_query_rule_matches_a_url_without_a_path_and_ignores_its_fragment(): void
+    {
+        $robots = new RobotsTxt("User-agent: *\nDisallow: /?page=2$\n");
+
+        $this->assertFalse($robots->allows('https://example.com?page=2'));
+        $this->assertFalse($robots->allows('https://example.com?page=2#top'));
+        $this->assertFalse($robots->allows('https://example.com/?page=2'));
+        $this->assertTrue($robots->allows('https://example.com?page=3'));
+        $this->assertTrue($robots->allows('https://example.com#page=2'));
+        $this->assertTrue($robots->allows('https://example.com/other?page=2'));
     }
 
     #[Test]
@@ -586,17 +624,27 @@ class RobotsTxtTest extends TestCase
 
         $this->assertSame('/*?add-to-cart=', $robots->whyDisallows('/shop?add-to-cart=12', 'google')[0]->basePath);
         $this->assertSame('/*.pdf$', $robots->whyDisallows('/files/report.pdf', 'google')[0]->basePath);
+        $this->assertNull($robots->whyDisallows('/files/report.pdf/preview', 'google'));
+        $this->assertNull($robots->whyDisallows('/shop?other=12', 'google'));
     }
 
     #[Test]
-    public function it_can_tell_why_a_full_url_is_disallowed(): void
+    #[TestWith(['https://example.com/private/page', '/private', '/private'])]
+    #[TestWith(['https://example.com', '/$', '/$'])]
+    #[TestWith(['https://example.com?cart=12#fragment', '/?cart=', '/?cart='])]
+    #[TestWith(['https://example.com?#fragment', '/?$', '/?$'])]
+    #[TestWith(['https://example.com/private#fragment', '/private$', '/private$'])]
+    #[TestWith(['https://example.com/private/preview', '/private$', '/'])]
+    public function it_can_tell_why_a_full_url_is_disallowed(string $url, string $rule, string $expectedRule): void
     {
-        $robots = new RobotsTxt("User-agent: *\nDisallow: /private\n");
+        $robots = new RobotsTxt("User-agent: *\nDisallow: {$rule}\nDisallow: /\n");
 
-        $reasons = $robots->whyDisallows('https://example.com/private/page', 'google');
+        $reasons = $robots->whyDisallows($url, 'google');
 
-        $this->assertCount(1, $reasons);
-        $this->assertSame('/private', $reasons[0]->basePath);
+        $this->assertFalse($robots->allows($url, 'google'));
+        $this->assertSame($expectedRule, $reasons[0]->basePath);
+        $this->assertCount($expectedRule === '/' ? 1 : 2, $reasons);
+        $this->assertSame('*', $reasons[0]->userAgent);
     }
 
     #[Test]
@@ -677,5 +725,21 @@ class RobotsTxtTest extends TestCase
         $this->assertFalse($robots->allows('/private', 'foobot'));
         $this->assertTrue($robots->allows('/private/public', 'foobot'));
         $this->assertSame('3', $robots->crawlDelay('foobot'));
+    }
+
+    #[Test]
+    #[TestWith(["\n", ''])]
+    #[TestWith(["\r\n", ''])]
+    #[TestWith(["\n", "\xEF\xBB\xBF"])]
+    #[TestWith(["\r\n", "\xEF\xBB\xBF"])]
+    public function it_parses_rules_with_or_without_a_utf8_byte_order_mark(string $lineEnding, string $prefix): void
+    {
+        $content = $prefix.implode($lineEnding, ['User-agent: *', 'Disallow: /', 'Allow: /public', 'Crawl-delay: 4', '']);
+        $robots = RobotsTxt::create($content);
+
+        $this->assertFalse($robots->allows('/', 'foobot'));
+        $this->assertTrue($robots->allows('/public', 'foobot'));
+        $this->assertSame('4', $robots->crawlDelay('foobot'));
+        $this->assertSame($content, $robots->content);
     }
 }

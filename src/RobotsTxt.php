@@ -138,25 +138,21 @@ class RobotsTxt
         return $reasons;
     }
 
-    /**
-     * The path and query of a URL, the part that robots.txt rules are matched against.
-     */
     protected function requestUri(string $url): string
     {
-        $requestUri = '';
-
         $parts = parse_url($url);
 
-        if ($parts !== false) {
-            if (isset($parts['path'])) {
-                $requestUri .= $parts['path'];
-            }
+        if ($parts === false) {
+            return '';
+        }
 
-            if (isset($parts['query'])) {
-                $requestUri .= '?'.$parts['query'];
-            } elseif ($this->hasEmptyQueryString($url)) {
-                $requestUri .= '?';
-            }
+        // A URL without a path, like `https://example.com`, points to the root path.
+        $requestUri = ($parts['path'] ?? '') !== '' ? $parts['path'] : '/';
+
+        if (isset($parts['query'])) {
+            $requestUri .= '?'.$parts['query'];
+        } elseif ($this->hasEmptyQueryString($url)) {
+            $requestUri .= '?';
         }
 
         return $requestUri;
@@ -479,7 +475,7 @@ class RobotsTxt
     {
         return array_map(
             fn (string $line): string => explode('#', $line, 2)[0],
-            preg_split('/\r\n|\r|\n/', $content),
+            preg_split('/\r\n|\r|\n/', preg_replace('/^\xEF\xBB\xBF/', '', $content)),
         );
     }
 
