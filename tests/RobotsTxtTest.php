@@ -618,6 +618,49 @@ class RobotsTxtTest extends TestCase
     }
 
     #[Test]
+    public function it_can_tell_why_path_is_disallowed_by_a_wildcard_rule(): void
+    {
+        $robots = new RobotsTxt("User-agent: *\nDisallow: /*?add-to-cart=\nDisallow: /*.pdf$\n");
+
+        $this->assertSame('/*?add-to-cart=', $robots->whyDisallows('/shop?add-to-cart=12', 'google')[0]->basePath);
+        $this->assertSame('/*.pdf$', $robots->whyDisallows('/files/report.pdf', 'google')[0]->basePath);
+        $this->assertNull($robots->whyDisallows('/files/report.pdf/preview', 'google'));
+        $this->assertNull($robots->whyDisallows('/shop?other=12', 'google'));
+    }
+
+    #[Test]
+    #[TestWith(['https://example.com/private/page', '/private', '/private'])]
+    #[TestWith(['https://example.com', '/$', '/$'])]
+    #[TestWith(['https://example.com?cart=12#fragment', '/?cart=', '/?cart='])]
+    #[TestWith(['https://example.com?#fragment', '/?$', '/?$'])]
+    #[TestWith(['https://example.com/private#fragment', '/private$', '/private$'])]
+    #[TestWith(['https://example.com/private/preview', '/private$', '/'])]
+    #[TestWith(['https://example.com/caf%c3%a9/menu', '/café/*', '/caf%C3%A9/*'])]
+    #[TestWith(['https://example.com/café/menu', '/caf%c3%a9/*', '/caf%C3%A9/*'])]
+    public function it_can_tell_why_a_full_url_is_disallowed(string $url, string $rule, string $expectedRule): void
+    {
+        $robots = new RobotsTxt("User-agent: *\nDisallow: {$rule}\nDisallow: /\n");
+
+        $reasons = $robots->whyDisallows($url, 'google');
+
+        $this->assertFalse($robots->allows($url, 'google'));
+        $this->assertSame($expectedRule, $reasons[0]->basePath);
+        $this->assertCount($expectedRule === '/' ? 1 : 2, $reasons);
+        $this->assertSame('*', $reasons[0]->userAgent);
+    }
+
+    #[Test]
+    public function it_does_not_give_an_empty_disallow_as_a_reason(): void
+    {
+        $robots = new RobotsTxt("User-agent: *\nDisallow:\n\nUser-agent: google\nDisallow: /hello\n");
+
+        $reasons = $robots->whyDisallows('/hello', 'google');
+
+        $this->assertCount(1, $reasons);
+        $this->assertSame('google', $reasons[0]->userAgent);
+    }
+
+    #[Test]
     public function it_ignores_comments_at_the_end_of_a_line(): void
     {
         $robots = RobotsTxt::create("# full-line comment\nUser-agent: foobot # our crawler\nDisallow: /private # keep out\nAllow: /private/public#ok\nCrawl-delay: 2.5 # seconds\n");
