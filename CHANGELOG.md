@@ -2,6 +2,31 @@
 
 All notable changes to `robots-txt` will be documented in this file
 
+## 2.7.0 - 2026-12-16
+
+### What changed
+
+- Fix `whyDisallows()` explanations for wildcard (`*`) and end-anchor (`$`) rules, full URLs, root URLs, and query strings. Empty `Disallow:` entries no longer appear as reasons (#99).
+- Share URL parsing and percent normalization between crawl decisions and explanations, preserving root-path fallback, empty queries, and fragment exclusion.
+- Match non-ASCII paths and percent-encoded equivalents by encoding non-ASCII bytes and uppercasing existing percent escapes in Allow/Disallow rules and request paths (#101).
+- Add regression coverage for encoding boundaries, reserved characters, wildcard precedence, and explanations (#99, #102).
+
+### Compatibility
+
+No public method signatures, PHP requirements, or dependencies changed.
+
+#99 leaves `allows()` decisions unchanged and preserves existing explanation group selection and ordering. It corrects missing or spurious explanation entries.
+
+#101 corrects matching for encoded URLs, so crawl decisions can change for those URLs. `Disallow::$basePath` now contains the normalized percent-encoded rule: for example, `/café/` and `/caf%c3%a9/` are returned as `/caf%C3%A9/`. This observable output change is called out in this minor release.
+
+Existing percent-decoding and group-selection limitations are unchanged; this release does not claim full RFC 9309 compliance.
+
+Thanks to @taufan759 for #99 and @bardrop for #101.
+
+The release contains only #99, #101, tests-only #102, and the previous release's changelog update since 2.6.4. The merged code passed CI on PHP 8.4, 8.5, and 8.6 and the local suite passed 98 tests with 370 assertions.
+
+**Full changelog**: https://github.com/spatie/robots-txt/compare/2.6.4...2.7.0
+
 ## 2.6.4 - 2026-12-15
 
 ### What changed
