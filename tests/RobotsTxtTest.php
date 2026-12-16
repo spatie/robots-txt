@@ -635,6 +635,8 @@ class RobotsTxtTest extends TestCase
     #[TestWith(['https://example.com?#fragment', '/?$', '/?$'])]
     #[TestWith(['https://example.com/private#fragment', '/private$', '/private$'])]
     #[TestWith(['https://example.com/private/preview', '/private$', '/'])]
+    #[TestWith(['https://example.com/caf%c3%a9/menu', '/café/*', '/caf%C3%A9/*'])]
+    #[TestWith(['https://example.com/café/menu', '/caf%c3%a9/*', '/caf%C3%A9/*'])]
     public function it_can_tell_why_a_full_url_is_disallowed(string $url, string $rule, string $expectedRule): void
     {
         $robots = new RobotsTxt("User-agent: *\nDisallow: {$rule}\nDisallow: /\n");
@@ -678,6 +680,21 @@ class RobotsTxtTest extends TestCase
         $this->assertFalse($robots->allows('/private%23part'));
         $this->assertTrue($robots->allows('/private'));
         $this->assertTrue($robots->allows('/private%23part/public'));
+    }
+
+    #[Test]
+    public function non_ascii_characters_in_rules_match_percent_encoded_urls(): void
+    {
+        $robots = RobotsTxt::create("User-agent: *\nDisallow: /café/\nAllow: /café/menu\nDisallow: /%e3%83%84\n");
+
+        $this->assertFalse($robots->allows('https://example.com/caf%C3%A9/'));
+        $this->assertTrue($robots->allows('https://example.com/caf%C3%A9/menu'));
+        $this->assertFalse($robots->allows('https://example.com/%E3%83%84'));
+        $this->assertCount(1, $robots->whyDisallows('/caf%C3%A9/', 'mybot'));
+
+        $this->assertFalse($robots->allows('/café/'));
+        $this->assertTrue($robots->allows('/café/menu'));
+        $this->assertFalse($robots->allows('/caf%c3%a9/'));
     }
 
     #[Test]

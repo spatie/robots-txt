@@ -155,7 +155,7 @@ class RobotsTxt
             $requestUri .= '?';
         }
 
-        return $requestUri;
+        return $this->encodePath($requestUri);
     }
 
     /**
@@ -501,12 +501,25 @@ class RobotsTxt
 
     protected function parseDisallow(string $line): string
     {
-        return trim(substr_replace(trim($line), '', 0, 8), ": \t");
+        return $this->encodePath(trim(substr_replace(trim($line), '', 0, 8), ": \t"));
     }
 
     protected function parseAllow(string $line): string
     {
-        return trim(substr_replace(trim($line), '', 0, 6), ": \t");
+        return $this->encodePath(trim(substr_replace(trim($line), '', 0, 6), ": \t"));
+    }
+
+    /**
+     * Percent-encodes bytes outside the ASCII range and uppercases percent-encoded bytes,
+     * so `/café`, `/caf%C3%A9` and `/caf%c3%a9` are the same path. See RFC 9309, section 2.2.2.
+     */
+    protected function encodePath(string $path): string
+    {
+        return preg_replace_callback(
+            '/%[0-9A-Fa-f]{2}|[\x80-\xFF]/',
+            fn (array $match): string => $match[0][0] === '%' ? strtoupper($match[0]) : '%'.strtoupper(bin2hex($match[0])),
+            $path,
+        ) ?? $path;
     }
 
     protected function parseCrawlDelay(string $line): string
