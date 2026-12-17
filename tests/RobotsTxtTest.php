@@ -801,6 +801,26 @@ class RobotsTxtTest extends TestCase
     }
 
     #[Test]
+    public function it_ignores_records_other_than_allow_and_disallow(): void
+    {
+        $robots = RobotsTxt::create(implode("\n", [
+            'User-agent: *',
+            'Disallow: /admin',
+            'Noindex: /drafts',
+            'Nofollow: /',
+            'Sitemap: /sitemap.xml',
+            'Hostname: /private',
+        ]));
+
+        $this->assertFalse($robots->allows('/admin', 'foobot'));
+        $this->assertTrue($robots->allows('/drafts', 'foobot'));
+        $this->assertTrue($robots->allows('/', 'foobot'));
+        $this->assertTrue($robots->allows('/sitemap.xml', 'foobot'));
+        $this->assertTrue($robots->allows('/private', 'foobot'));
+        $this->assertNull($robots->whyDisallows('/drafts', 'foobot'));
+    }
+
+    #[Test]
     #[TestWith(["\n", ''])]
     #[TestWith(["\r\n", ''])]
     #[TestWith(["\n", "\xEF\xBB\xBF"])]
