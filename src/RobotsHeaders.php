@@ -6,6 +6,11 @@ use InvalidArgumentException;
 
 class RobotsHeaders
 {
+    /**
+     * Rules written as `name: value`, see https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag#directives
+     */
+    protected const RULES_WITH_VALUES = ['max-snippet', 'max-image-preview', 'max-video-preview', 'unavailable_after'];
+
     protected array $robotHeadersProperties = [];
 
     public static function readFrom(string $source): self
@@ -68,24 +73,53 @@ class RobotsHeaders
         $robotHeaders = $this->filterRobotHeaders($headers);
 
         return array_reduce($robotHeaders, function (array $parsedHeaders, $header) {
-            $header = $this->normalizeHeaders($header);
+            $header = preg_replace('/^\s*x-robots-tag\s*:/i', '', $this->normalizeHeaders($header));
 
-            $headerParts = explode(':', $header);
+            [$userAgent, $rules] = $this->splitUserAgent($header);
 
-            $userAgent = count($headerParts) === 3
-                ? trim($headerParts[1])
-                : '*';
-
-            $options = end($headerParts);
+            $ruleNames = $this->ruleNames($rules);
 
             $parsedHeaders[$userAgent] = [
-                'noindex' => strpos(strtolower($options), 'noindex') !== false,
-                'nofollow' => strpos(strtolower($options), 'nofollow') !== false,
-                'none' => strpos(strtolower($options), 'none') !== false,
+                'noindex' => in_array('noindex', $ruleNames, true),
+                'nofollow' => in_array('nofollow', $ruleNames, true),
+                'none' => in_array('none', $ruleNames, true),
             ];
 
             return $parsedHeaders;
         }, []);
+    }
+
+    /**
+     * `googlebot: noindex` applies to googlebot, `noindex` and `max-snippet: 0` to every crawler.
+     */
+    protected function splitUserAgent(string $header): array
+    {
+        if (
+            preg_match('/^\s*([^\s,:]+)\s*:(.*)$/s', $header, $matches)
+            && ! in_array(strtolower($matches[1]), self::RULES_WITH_VALUES, true)
+        ) {
+            return [$matches[1], $matches[2]];
+        }
+
+        return ['*', $header];
+    }
+
+    /**
+     * The names of the comma-separated rules, without values like the date of `unavailable_after: 25 Jun 2010 15:00:00 PST`.
+     */
+    protected function ruleNames(string $rules): array
+    {
+        $names = [];
+
+        foreach (explode(',', $rules) as $rule) {
+            $name = explode(':', $rule, 2)[0];
+
+            foreach (preg_split('/\s+/', strtolower(trim($name))) as $word) {
+                $names[] = $word;
+            }
+        }
+
+        return $names;
     }
 
     protected function filterRobotHeaders(array $headers): array

@@ -58,6 +58,33 @@ class RobotsHeadersTest extends TestCase
     }
 
     #[Test]
+    public function it_can_parse_headers_with_rules_that_have_values()
+    {
+        $robots = RobotsHeaders::create(['X-Robots-Tag: noindex, unavailable_after: 25 Jun 2010 15:00:00 PST']);
+
+        $this->assertFalse($robots->mayIndex());
+        $this->assertTrue($robots->mayFollow());
+
+        $robots = RobotsHeaders::create(['X-Robots-Tag: max-snippet: 0, noindex']);
+
+        $this->assertFalse($robots->mayIndex());
+        $this->assertTrue($robots->mayFollow());
+
+        $robots = RobotsHeaders::create(['X-Robots-Tag: google: nofollow, max-image-preview: none']);
+
+        $this->assertTrue($robots->mayIndex());
+        $this->assertTrue($robots->mayFollow());
+
+        $this->assertTrue($robots->mayIndex('google'));
+        $this->assertFalse($robots->mayFollow('google'));
+
+        $robots = RobotsHeaders::create(['X-Robots-Tag: bingbot: max-image-preview:none']);
+
+        $this->assertTrue($robots->mayIndex('bingbot'));
+        $this->assertTrue($robots->mayFollow('bingbot'));
+    }
+
+    #[Test]
     public function it_throws_exception_on_reading_source()
     {
         $this->expectException(\InvalidArgumentException::class);
