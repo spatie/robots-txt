@@ -2,6 +2,25 @@
 
 All notable changes to `robots-txt` will be documented in this file
 
+## 2.7.1 - 2026-12-17
+
+### What changed
+
+- Ignore unrelated robots.txt records when collecting Allow and Disallow rules (#103). Records such as `Noindex:`, `Nofollow:`, and `Sitemap:` no longer accidentally block paths, and unrelated records no longer create accidental Allow rules.
+- Add regression coverage for both kinds of crawl-decision error, shared and repeated user-agent groups, wildcard fallback, percent-encoded paths, and disallow explanations.
+
+### Compatibility
+
+No public API, dependency, or PHP requirement changes.
+
+Crawl decisions can change where the parser previously mistook an unrelated record for an Allow or Disallow rule. Unrelated records do not end groups, as required by RFC 9309 section 2.2.4. Crawl-delay support remains unchanged.
+
+This patch preserves the encoding and explanation fixes released in 2.7.0 through #99, #101, and #102. Existing directive-recognition leniency and other RFC compliance limitations remain unchanged.
+
+Thanks to @codemaster844 for the fix.
+
+**Full changelog**: https://github.com/spatie/robots-txt/compare/2.7.0...2.7.1
+
 ## 2.7.0 - 2026-12-16
 
 ### What changed
