@@ -346,15 +346,17 @@ class RobotsTxt
                 continue;
             }
 
-            if ($this->isDisallowLine($line)) {
-                $treatAllowDisallowLine = true;
-            }
-
             if ($this->isAllowLine($line)) {
                 $treatAllowDisallowLine = true;
 
                 continue;
             }
+
+            if (! $this->isDisallowLine($line)) {
+                continue;
+            }
+
+            $treatAllowDisallowLine = true;
 
             $disallowUrl = $this->parseDisallow($line);
 
@@ -405,10 +407,11 @@ class RobotsTxt
                 continue;
             }
 
-            if ($this->isAllowLine($line)) {
-                $treatAllowDisallowLine = true;
-
+            if (! $this->isAllowLine($line)) {
+                continue;
             }
+
+            $treatAllowDisallowLine = true;
 
             $allowUrl = $this->parseAllow($line);
 
