@@ -2,6 +2,26 @@
 
 All notable changes to `robots-txt` will be documented in this file
 
+## 2.7.2 - 2026-12-17
+
+### What changed
+
+- Fix `X-Robots-Tag` parsing when directives contain values, including `max-snippet`, `max-image-preview`, `max-video-preview`, and `unavailable_after` (#104).
+- Preserve `noindex`, `nofollow`, and `none` alongside valued directives, and keep real prefixes such as `googlebot: noindex` scoped to their crawler. A value such as `max-image-preview: none` no longer acts as the standalone `none` directive.
+- Add coverage for crawler scope, date formats, case-insensitive directives, and associative header inputs.
+
+### Compatibility
+
+No public API, dependency, or PHP requirement changes. The robots.txt fixes released in 2.7.1, including #103, are preserved.
+
+This fixes directive recognition; it does not add expiry-date evaluation or new APIs for directive values. Existing behavior for combining global and crawler-specific headers, and repeated headers for the same crawler, remains unchanged.
+
+Thanks to @codemaster844 for the fix.
+
+Since 2.7.1, this release contains only #104, its review improvements, and a changelog update.
+
+**Full changelog**: https://github.com/spatie/robots-txt/compare/2.7.1...2.7.2
+
 ## 2.7.1 - 2026-12-17
 
 ### What changed
