@@ -821,6 +821,72 @@ class RobotsTxtTest extends TestCase
     }
 
     #[Test]
+    public function other_records_cannot_allow_a_disallowed_path(): void
+    {
+        $robots = new RobotsTxt("User-agent: *\nDisallow: /café/\nOther: /café/public\n");
+
+        $this->assertFalse($robots->allows('/caf%C3%A9/public', 'foobot'));
+        $this->assertFalse($robots->allows('https://example.com/caf%c3%a9/public/page', 'foobot'));
+
+        $reasons = $robots->whyDisallows('https://example.com/caf%C3%A9/public', 'foobot');
+
+        $this->assertCount(1, $reasons);
+        $this->assertSame('/caf%C3%A9/', $reasons[0]->basePath);
+        $this->assertSame('*', $reasons[0]->userAgent);
+    }
+
+    #[Test]
+    public function other_records_do_not_split_user_agent_lists_or_terminate_groups(): void
+    {
+        $robots = new RobotsTxt(implode("\n", [
+            'User-agent: foobot',
+            'Sitemap: /sitemap.xml',
+            'User-agent: barbot',
+            'Noindex: /drafts',
+            'Disallow: /private',
+            'Other: /private/public',
+            'Allow: /private/public/manual',
+            'Crawl-delay: 3',
+            'User-agent: bazbot',
+            'Allow: /baz',
+            'Sitemap: /another.xml',
+            'Disallow: /baz/private',
+            'User-agent: foobot',
+            'Disallow: /repeated',
+            'User-agent: *',
+            'Disallow: /fallback',
+        ]));
+
+        foreach (['foobot', 'barbot'] as $userAgent) {
+            $this->assertFalse($robots->allows('/private', $userAgent));
+            $this->assertFalse($robots->allows('/private/public', $userAgent));
+            $this->assertTrue($robots->allows('/private/public/manual', $userAgent));
+            $this->assertTrue($robots->allows('/drafts', $userAgent));
+            $this->assertTrue($robots->allows('/sitemap.xml', $userAgent));
+            $this->assertTrue($robots->allows('/fallback', $userAgent));
+        }
+
+        $this->assertSame('3', $robots->crawlDelay('barbot'));
+        $this->assertFalse($robots->allows('/repeated', 'foobot'));
+        $this->assertTrue($robots->allows('/repeated', 'barbot'));
+        $this->assertTrue($robots->allows('/private', 'bazbot'));
+        $this->assertFalse($robots->allows('/baz/private', 'bazbot'));
+        $this->assertTrue($robots->allows('/fallback', 'bazbot'));
+        $this->assertFalse($robots->allows('/fallback', 'unknownbot'));
+    }
+
+    #[Test]
+    public function a_group_with_only_other_records_does_not_inherit_wildcard_rules(): void
+    {
+        $robots = new RobotsTxt("User-agent: *\nDisallow: /\nUser-agent: foobot\nNoindex: /drafts\nOther: /public\n");
+
+        $this->assertTrue($robots->allows('/', 'foobot'));
+        $this->assertTrue($robots->allows('/drafts', 'foobot'));
+        $this->assertNull($robots->whyDisallows('/drafts', 'foobot'));
+        $this->assertFalse($robots->allows('/', 'unknownbot'));
+    }
+
+    #[Test]
     #[TestWith(["\n", ''])]
     #[TestWith(["\r\n", ''])]
     #[TestWith(["\n", "\xEF\xBB\xBF"])]
