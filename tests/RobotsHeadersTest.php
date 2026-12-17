@@ -2,6 +2,7 @@
 
 namespace Spatie\Robots\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Spatie\Robots\RobotsHeaders;
 
@@ -55,6 +56,67 @@ class RobotsHeadersTest extends TestCase
 
         $this->assertFalse($robots->mayIndex('other-bot'));
         $this->assertFalse($robots->mayFollow('other-bot'));
+    }
+
+    #[Test]
+    public function it_can_parse_headers_with_rules_that_have_values()
+    {
+        $robots = RobotsHeaders::create(['X-Robots-Tag: noindex, unavailable_after: 25 Jun 2010 15:00:00 PST']);
+
+        $this->assertFalse($robots->mayIndex());
+        $this->assertTrue($robots->mayFollow());
+
+        $robots = RobotsHeaders::create(['X-Robots-Tag: max-snippet: 0, noindex']);
+
+        $this->assertFalse($robots->mayIndex());
+        $this->assertTrue($robots->mayFollow());
+
+        $robots = RobotsHeaders::create(['X-Robots-Tag: google: nofollow, max-image-preview: none']);
+
+        $this->assertTrue($robots->mayIndex());
+        $this->assertTrue($robots->mayFollow());
+
+        $this->assertTrue($robots->mayIndex('google'));
+        $this->assertFalse($robots->mayFollow('google'));
+
+        $robots = RobotsHeaders::create(['X-Robots-Tag: bingbot: max-image-preview:none']);
+
+        $this->assertTrue($robots->mayIndex('bingbot'));
+        $this->assertTrue($robots->mayFollow('bingbot'));
+    }
+
+    #[Test]
+    #[DataProvider('headerDirectives')]
+    public function it_preserves_directives_and_crawler_scope(array $headers, string $userAgent, bool $mayIndex, bool $mayFollow)
+    {
+        $robots = RobotsHeaders::create($headers);
+
+        $this->assertSame($mayIndex, $robots->mayIndex($userAgent));
+        $this->assertSame($mayFollow, $robots->mayFollow($userAgent));
+    }
+
+    public static function headerDirectives(): array
+    {
+        return [
+            'snippet before nofollow' => [['X-Robots-Tag: max-snippet: 20, nofollow'], '*', true, false],
+            'video before noindex' => [['X-Robots-Tag: max-video-preview: -1, noindex'], '*', false, true],
+            'image before noindex' => [['X-Robots-Tag: max-image-preview: none, noindex'], '*', false, true],
+            'image value is not a directive' => [['X-Robots-Tag: max-image-preview: none'], '*', true, true],
+            'date before none' => [['X-Robots-Tag: unavailable_after: Wed, 03 Dec 2025 13:09:53 GMT, none'], '*', false, false],
+            'ISO date before nofollow' => [['X-Robots-Tag: unavailable_after: 2025-12-03T13:09:53Z, nofollow'], '*', true, false],
+            'case insensitive directives' => [['x-rObOtS-tAg: MAX-SNIPPET: 20, NOINDEX, NOFOLLOW'], '*', false, false],
+            'crawler prefix' => [['X-Robots-Tag: googlebot: noindex'], 'googlebot', false, true],
+            'crawler prefix excludes other crawlers' => [['X-Robots-Tag: googlebot: noindex'], 'bingbot', true, true],
+            'crawler with date' => [['X-Robots-Tag: googlebot: noindex, unavailable_after: 25 Jun 2010 15:00:00 PST'], 'googlebot', false, true],
+            'crawler with date excludes wildcard' => [['X-Robots-Tag: googlebot: noindex, unavailable_after: 25 Jun 2010 15:00:00 PST'], '*', true, true],
+            'crawler with image and none' => [['X-Robots-Tag: bingbot: max-image-preview: none, none'], 'bingbot', false, false],
+            'whitespace separated directives' => [["X-Robots-Tag: noindex\tNOFOLLOW"], '*', false, false],
+            'associative string header' => [['X-Robots-Tag' => 'noindex, nofollow'], '*', false, false],
+            'associative array header' => [['X-Robots-Tag' => ['noindex', 'nofollow']], '*', false, false],
+            'associative valued header' => [['X-Robots-Tag' => ['max-image-preview: none', 'noindex']], '*', false, true],
+            'global and crawler headers' => [['X-Robots-Tag: noindex', 'X-Robots-Tag: googlebot: nofollow'], 'googlebot', true, false],
+            'global header still applies to others' => [['X-Robots-Tag: noindex', 'X-Robots-Tag: googlebot: nofollow'], 'bingbot', false, true],
+        ];
     }
 
     #[Test]
