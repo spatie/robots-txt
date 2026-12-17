@@ -75,9 +75,16 @@ class RobotsHeaders
         return array_reduce($robotHeaders, function (array $parsedHeaders, $header) {
             $header = preg_replace('/^\s*x-robots-tag\s*:/i', '', $this->normalizeHeaders($header));
 
-            [$userAgent, $rules] = $this->splitUserAgent($header);
+            $userAgent = '*';
 
-            $ruleNames = $this->ruleNames($rules);
+            if (preg_match('/^\s*([^\s,:]+)\s*:(.*)$/s', $header, $matches)) {
+                if (! in_array(strtolower($matches[1]), self::RULES_WITH_VALUES, true)) {
+                    $userAgent = $matches[1];
+                    $header = $matches[2];
+                }
+            }
+
+            $ruleNames = $this->ruleNames($header);
 
             $parsedHeaders[$userAgent] = [
                 'noindex' => in_array('noindex', $ruleNames, true),
@@ -89,24 +96,6 @@ class RobotsHeaders
         }, []);
     }
 
-    /**
-     * `googlebot: noindex` applies to googlebot, `noindex` and `max-snippet: 0` to every crawler.
-     */
-    protected function splitUserAgent(string $header): array
-    {
-        if (
-            preg_match('/^\s*([^\s,:]+)\s*:(.*)$/s', $header, $matches)
-            && ! in_array(strtolower($matches[1]), self::RULES_WITH_VALUES, true)
-        ) {
-            return [$matches[1], $matches[2]];
-        }
-
-        return ['*', $header];
-    }
-
-    /**
-     * The names of the comma-separated rules, without values like the date of `unavailable_after: 25 Jun 2010 15:00:00 PST`.
-     */
     protected function ruleNames(string $rules): array
     {
         $names = [];
