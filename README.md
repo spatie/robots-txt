@@ -41,7 +41,7 @@ $robotsTxt = new RobotsTxt('
 ');
 $robotsTxt->allows('/admin', 'google'); // false
 $robotsTxt->whyDisallows('/admin', 'google')[0]->userAgent; // '*'
-$robotsTxt->crawlDelay('/admin', '*'); // '1.5'
+$robotsTxt->crawlDelay('google'); // '1.5'
 ```
 
 You can also specify a user agent:
