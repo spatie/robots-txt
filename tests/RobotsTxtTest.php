@@ -912,9 +912,13 @@ class RobotsTxtTest extends TestCase
             "Allow:\t/help/Public: # comment",
         ]));
 
+        $this->assertFalse($robots->allows('/wiki/Special:', 'foobot'));
         $this->assertFalse($robots->allows('/wiki/Special:Search', 'foobot'));
+        $this->assertTrue($robots->allows('/wiki/Special', 'foobot'));
         $this->assertTrue($robots->allows('/wiki/Special_relativity', 'foobot'));
+        $this->assertTrue($robots->allows('/help/Public:', 'foobot'));
         $this->assertTrue($robots->allows('/help/Public:Contents', 'foobot'));
+        $this->assertFalse($robots->allows('/help/Public', 'foobot'));
         $this->assertFalse($robots->allows('/help/Publications', 'foobot'));
 
         $reasons = $robots->whyDisallows('/wiki/Special:Search', 'foobot');
