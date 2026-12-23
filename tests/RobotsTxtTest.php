@@ -901,4 +901,25 @@ class RobotsTxtTest extends TestCase
         $this->assertSame('4', $robots->crawlDelay('foobot'));
         $this->assertSame($content, $robots->content);
     }
+
+    #[Test]
+    public function a_colon_at_the_end_of_a_rule_is_part_of_the_path(): void
+    {
+        $robots = new RobotsTxt(implode("\n", [
+            'User-agent: *',
+            'Disallow: /wiki/Special:',
+            'Disallow : /help/',
+            "Allow:\t/help/Public: # comment",
+        ]));
+
+        $this->assertFalse($robots->allows('/wiki/Special:Search', 'foobot'));
+        $this->assertTrue($robots->allows('/wiki/Special_relativity', 'foobot'));
+        $this->assertTrue($robots->allows('/help/Public:Contents', 'foobot'));
+        $this->assertFalse($robots->allows('/help/Publications', 'foobot'));
+
+        $reasons = $robots->whyDisallows('/wiki/Special:Search', 'foobot');
+
+        $this->assertCount(1, $reasons);
+        $this->assertSame('/wiki/Special:', $reasons[0]->basePath);
+    }
 }

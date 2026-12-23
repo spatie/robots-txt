@@ -504,12 +504,12 @@ class RobotsTxt
 
     protected function parseDisallow(string $line): string
     {
-        return $this->encodePath(trim(substr_replace(trim($line), '', 0, 8), ": \t"));
+        return $this->encodePath(ltrim(substr_replace(trim($line), '', 0, 8), ": \t"));
     }
 
     protected function parseAllow(string $line): string
     {
-        return $this->encodePath(trim(substr_replace(trim($line), '', 0, 6), ": \t"));
+        return $this->encodePath(ltrim(substr_replace(trim($line), '', 0, 6), ": \t"));
     }
 
     /**
