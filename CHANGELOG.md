@@ -2,6 +2,22 @@
 
 All notable changes to `robots-txt` will be documented in this file
 
+## 2.7.3 - 2026-12-23
+
+### What changed
+
+- Preserve trailing colons in `Allow` and `Disallow` paths (#107, fixes #106). For example, `Disallow: /wiki/Special:` no longer blocks `/wiki/Special_relativity`, and `Allow: /help/Public:` no longer allows `/help/Publications`.
+- Keep the full colon-terminated rule in `whyDisallows()` explanations.
+- Add regression coverage for both rule types and exact path boundaries (#107, #108).
+
+No public API, dependency, or PHP requirement changes. Existing whitespace and comment handling remains unchanged.
+
+Thanks to @bardrop for the report and fix.
+
+Since 2.7.2, this release contains only #107, its tests-only review follow-up #108, and changelog/README changes.
+
+**Full changelog**: https://github.com/spatie/robots-txt/compare/2.7.2...2.7.3
+
 ## 2.7.2 - 2026-12-17
 
 ### What changed
