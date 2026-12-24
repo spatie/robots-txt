@@ -2,6 +2,22 @@
 
 All notable changes to `robots-txt` will be documented in this file
 
+## 2.7.4 - 2026-12-24
+
+### What changed
+
+- Parse multiline robots.txt content as text even when it mentions both a URL and `robots.txt` (#109). Comments such as Wikipedia's header no longer cause the content to be fetched as a URL and silently replaced with an empty ruleset. Single-line source handling is unchanged.
+- Interpret the standalone robots meta directive `none` as `noindex, nofollow` when checking `mayIndex()` and `mayFollow()` (#110). `max-image-preview:none` and unrelated HTML attributes do not forbid indexing or following.
+- Cover line endings, directive boundaries, quoted and unquoted content, and unrelated attributes with regression tests.
+
+`RobotsMeta::none()` reports the explicit directive. The existing `noindex()` and `nofollow()` accessors still report only their explicit directives. PHP requirements and dependencies are unchanged.
+
+Thanks to @tathankochi for both fixes.
+
+Since 2.7.3, this release contains only #109, #110 with its review improvements, and a changelog update.
+
+**Full changelog**: https://github.com/spatie/robots-txt/compare/2.7.3...2.7.4
+
 ## 2.7.3 - 2026-12-23
 
 ### What changed
