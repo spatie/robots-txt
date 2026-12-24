@@ -60,6 +60,10 @@ class RobotsMeta
     {
         $metaTagLine = $this->findRobotsMetaTagLine($html);
 
+        preg_match('/^<meta\b(?:"[^"]*"|\'[^\']*\'|[^\'">])*?\scontent\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))/i', $metaTagLine ?? '', $matches, PREG_UNMATCHED_AS_NULL);
+
+        $content = $matches[1] ?? $matches[2] ?? $matches[3] ?? '';
+
         return [
             'noindex' => $metaTagLine
                 ? strpos(strtolower($metaTagLine), 'noindex') !== false
@@ -69,10 +73,7 @@ class RobotsMeta
                 ? strpos(strtolower($metaTagLine), 'nofollow') !== false
                 : false,
 
-            // `none` has to be a rule of its own, `max-image-preview:none` is something else
-            'none' => $metaTagLine
-                ? preg_match('/content\s*=\s*["\']?(?:[^"\'>]*,)?\s*none\s*(?:[,"\'>]|\/>)/i', $metaTagLine) === 1
-                : false,
+            'none' => preg_match('/(?:^|,)\s*none\s*(?:,|$)/i', $content) === 1,
         ];
     }
 

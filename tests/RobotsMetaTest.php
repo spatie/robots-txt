@@ -51,15 +51,19 @@ class RobotsMetaTest extends TestCase
     #[Test]
     public function none_is_the_same_as_noindex_and_nofollow(): void
     {
-        foreach (['none', 'NONE', ' none ', 'none, noarchive', 'noarchive,none'] as $content) {
+        foreach (['none', 'NONE', ' none ', 'none, noarchive', 'noarchive,none', 'all, none, noarchive', "all,\nnone"] as $content) {
             $robots = RobotsMeta::create("<meta name=\"robots\" content=\"{$content}\">");
 
             $this->assertTrue($robots->none(), $content);
             $this->assertFalse($robots->mayIndex(), $content);
             $this->assertFalse($robots->mayFollow(), $content);
+            $this->assertFalse($robots->noindex(), $content);
+            $this->assertFalse($robots->nofollow(), $content);
         }
 
         $this->assertFalse(RobotsMeta::create("<meta name='robots' content='none' />")->mayIndex());
+        $this->assertFalse(RobotsMeta::create('<meta name="robots" content=none class="example">')->mayIndex());
+        $this->assertFalse(RobotsMeta::create('<meta name="robots" content=none>')->mayFollow());
     }
 
     #[Test]
@@ -74,5 +78,23 @@ class RobotsMetaTest extends TestCase
         }
 
         $this->assertFalse(RobotsMeta::create('<meta name="description" content="none">')->none());
+    }
+
+    #[Test]
+    public function none_must_be_in_the_content_attribute(): void
+    {
+        foreach ([
+            '<meta name="robots" content="all" data-content="none">',
+            '<meta name="robots" data-content="none" content="all">',
+            '<meta name="robots" title=\'content="none"\' content="all">',
+            '<meta name="robots" content="all" title="none">',
+            '<meta name="robots" data-content="none">',
+        ] as $html) {
+            $robots = RobotsMeta::create($html);
+
+            $this->assertFalse($robots->none(), $html);
+            $this->assertTrue($robots->mayIndex(), $html);
+            $this->assertTrue($robots->mayFollow(), $html);
+        }
     }
 }
