@@ -47,4 +47,32 @@ class RobotsMetaTest extends TestCase
 
         $this->assertTrue(RobotsMeta::readFrom(__DIR__.'/data/all-allowed.html')->mayFollow());
     }
+
+    #[Test]
+    public function none_is_the_same_as_noindex_and_nofollow(): void
+    {
+        foreach (['none', 'NONE', ' none ', 'none, noarchive', 'noarchive,none'] as $content) {
+            $robots = RobotsMeta::create("<meta name=\"robots\" content=\"{$content}\">");
+
+            $this->assertTrue($robots->none(), $content);
+            $this->assertFalse($robots->mayIndex(), $content);
+            $this->assertFalse($robots->mayFollow(), $content);
+        }
+
+        $this->assertFalse(RobotsMeta::create("<meta name='robots' content='none' />")->mayIndex());
+    }
+
+    #[Test]
+    public function a_rule_with_the_value_none_does_not_forbid_indexing(): void
+    {
+        foreach (['max-image-preview:none', 'index, max-image-preview: none', 'nonexistent', 'all'] as $content) {
+            $robots = RobotsMeta::create("<meta name=\"robots\" content=\"{$content}\">");
+
+            $this->assertFalse($robots->none(), $content);
+            $this->assertTrue($robots->mayIndex(), $content);
+            $this->assertTrue($robots->mayFollow(), $content);
+        }
+
+        $this->assertFalse(RobotsMeta::create('<meta name="description" content="none">')->none());
+    }
 }

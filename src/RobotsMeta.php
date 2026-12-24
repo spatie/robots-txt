@@ -32,12 +32,12 @@ class RobotsMeta
 
     public function mayIndex(): bool
     {
-        return ! $this->noindex();
+        return ! $this->none() && ! $this->noindex();
     }
 
     public function mayFollow(): bool
     {
-        return ! $this->nofollow();
+        return ! $this->none() && ! $this->nofollow();
     }
 
     public function noindex(): bool
@@ -50,7 +50,12 @@ class RobotsMeta
         return $this->robotsMetaTagProperties['nofollow'] ?? false;
     }
 
-    #[ArrayShape(['noindex' => 'bool', 'nofollow' => 'bool'])]
+    public function none(): bool
+    {
+        return $this->robotsMetaTagProperties['none'] ?? false;
+    }
+
+    #[ArrayShape(['noindex' => 'bool', 'nofollow' => 'bool', 'none' => 'bool'])]
     protected function findRobotsMetaTagProperties(string $html): array
     {
         $metaTagLine = $this->findRobotsMetaTagLine($html);
@@ -62,6 +67,11 @@ class RobotsMeta
 
             'nofollow' => $metaTagLine
                 ? strpos(strtolower($metaTagLine), 'nofollow') !== false
+                : false,
+
+            // `none` has to be a rule of its own, `max-image-preview:none` is something else
+            'none' => $metaTagLine
+                ? preg_match('/content\s*=\s*["\']?(?:[^"\'>]*,)?\s*none\s*(?:[,"\'>]|\/>)/i', $metaTagLine) === 1
                 : false,
         ];
     }
