@@ -32,12 +32,12 @@ class RobotsMeta
 
     public function mayIndex(): bool
     {
-        return ! $this->noindex();
+        return ! $this->none() && ! $this->noindex();
     }
 
     public function mayFollow(): bool
     {
-        return ! $this->nofollow();
+        return ! $this->none() && ! $this->nofollow();
     }
 
     public function noindex(): bool
@@ -50,10 +50,19 @@ class RobotsMeta
         return $this->robotsMetaTagProperties['nofollow'] ?? false;
     }
 
-    #[ArrayShape(['noindex' => 'bool', 'nofollow' => 'bool'])]
+    public function none(): bool
+    {
+        return $this->robotsMetaTagProperties['none'] ?? false;
+    }
+
+    #[ArrayShape(['noindex' => 'bool', 'nofollow' => 'bool', 'none' => 'bool'])]
     protected function findRobotsMetaTagProperties(string $html): array
     {
         $metaTagLine = $this->findRobotsMetaTagLine($html);
+
+        preg_match('/^<meta\b(?:"[^"]*"|\'[^\']*\'|[^\'">])*?\scontent\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))/i', $metaTagLine ?? '', $matches, PREG_UNMATCHED_AS_NULL);
+
+        $content = $matches[1] ?? $matches[2] ?? $matches[3] ?? '';
 
         return [
             'noindex' => $metaTagLine
@@ -63,6 +72,8 @@ class RobotsMeta
             'nofollow' => $metaTagLine
                 ? strpos(strtolower($metaTagLine), 'nofollow') !== false
                 : false,
+
+            'none' => preg_match('/(?:^|,)\s*none\s*(?:,|$)/i', $content) === 1,
         ];
     }
 
