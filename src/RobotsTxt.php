@@ -142,6 +142,11 @@ class RobotsTxt
     {
         $parts = parse_url($url);
 
+        if ($parts === false && str_starts_with($url, '/')) {
+            // parse_url() takes the end of a path like `/page:1` for a port, unless there is a host.
+            $parts = parse_url('http://localhost'.$url);
+        }
+
         if ($parts === false) {
             return '';
         }

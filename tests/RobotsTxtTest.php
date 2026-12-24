@@ -134,6 +134,22 @@ class RobotsTxtTest extends TestCase
     }
 
     #[Test]
+    public function a_path_that_ends_with_a_colon_and_digits_is_matched(): void
+    {
+        $robots = new RobotsTxt("User-agent: *\nDisallow: /tag/\nAllow: /tag/php:8\nDisallow: /list?page:\n");
+
+        foreach (['', 'https://example.com', 'https://example.com:8080'] as $host) {
+            $this->assertFalse($robots->allows($host.'/tag/page:1', 'foobot'));
+            $this->assertFalse($robots->allows($host.'/tag/a:1/b:2', 'foobot'));
+            $this->assertFalse($robots->allows($host.'/list?page:2', 'foobot'));
+            $this->assertTrue($robots->allows($host.'/tag/php:8', 'foobot'));
+            $this->assertTrue($robots->allows($host.'/tags:1', 'foobot'));
+        }
+
+        $this->assertSame('/tag/', $robots->whyDisallows('/tag/page:1', 'foobot')[0]->basePath);
+    }
+
+    #[Test]
     public function a_url_without_a_path_is_matched_as_the_root_path(): void
     {
         $robots = new RobotsTxt("User-agent: *\nDisallow: /\n");
