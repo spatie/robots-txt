@@ -66,8 +66,12 @@ class RobotsTxt
 
     public static function create(string $source): self
     {
+        // A source of more than one line is the text of a robots.txt, even when a comment in it holds a URL.
+        $isSingleLine = preg_match('/[\r\n]/', trim($source)) === 0;
+
         if (
-            strpos($source, 'http') !== false
+            $isSingleLine
+            && strpos($source, 'http') !== false
             && strpos($source, 'robots.txt') !== false
         ) {
             return self::readFrom($source);

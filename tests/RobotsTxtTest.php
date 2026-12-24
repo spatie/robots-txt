@@ -17,6 +17,24 @@ class RobotsTxtTest extends TestCase
     }
 
     #[Test]
+    public function it_can_be_created_from_text_that_mentions_a_url_and_robots_txt(): void
+    {
+        foreach (["\n", "\r\n", "\r"] as $lineEnding) {
+            $content = implode($lineEnding, [
+                '# robots.txt for http://www.example.com/ and friends',
+                'User-agent: *',
+                'Disallow: /private',
+            ]);
+
+            $robots = RobotsTxt::create($content);
+
+            $this->assertSame($content, $robots->content);
+            $this->assertFalse($robots->allows('/private', 'foobot'));
+            $this->assertTrue($robots->allows('/public', 'foobot'));
+        }
+    }
+
+    #[Test]
     public function it_can_parse_content_from_a_source()
     {
         $robots = RobotsTxt::readFrom(__DIR__.'/data/robots.txt');
