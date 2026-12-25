@@ -2,6 +2,7 @@
 
 namespace Spatie\Robots\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Spatie\Robots\RobotsMeta;
 
@@ -96,5 +97,38 @@ class RobotsMetaTest extends TestCase
             $this->assertTrue($robots->mayIndex(), $html);
             $this->assertTrue($robots->mayFollow(), $html);
         }
+    }
+
+    #[Test]
+    #[DataProvider('robotsMetaTags')]
+    public function it_finds_robots_meta_tags_however_they_are_written(string $html, bool $mayIndex, bool $mayFollow): void
+    {
+        $robots = RobotsMeta::create($html);
+
+        $this->assertSame($mayIndex, $robots->mayIndex());
+        $this->assertSame($mayFollow, $robots->mayFollow());
+    }
+
+    public static function robotsMetaTags(): array
+    {
+        return [
+            'content before name' => ['<meta content="noindex" name="robots">', false, true],
+            'another attribute before name' => ['<meta data-rh="true" name="robots" content="noindex, nofollow">', false, false],
+            'unquoted attributes' => ['<meta name=robots content=noindex>', false, true],
+            'spaces around the equals sign' => ['<meta name = "robots" content = "nofollow">', true, false],
+            'more than one space' => ['<meta  name="robots"  content="noindex">', false, true],
+            'attributes on their own lines' => ["<meta\n  name=\"robots\"\n  content=\"noindex\"\n/>", false, true],
+            'uppercase' => ['<META CONTENT="NOINDEX" NAME="ROBOTS">', false, true],
+            'greater-than sign in a value' => ['<meta title="a > b" name="robots" content="noindex">', false, true],
+            'more than one robots tag' => ['<meta name="robots" content="nofollow"><meta name="robots" content="noindex">', false, false],
+            'stray quote in an earlier tag' => ['<meta name="description" content="5"" ><meta name="robots" content="noindex">', false, true],
+            'after another meta tag' => ['<meta charset="utf-8"><meta content="none" name="robots">', false, false],
+            'another name' => ['<meta content="noindex" name="description">', true, true],
+            'other crawler' => ['<meta name="googlebot" content="noindex">', true, true],
+            'robots in another attribute' => ['<meta data-name="robots" content="noindex">', true, true],
+            'rule in another attribute' => ['<meta name="robots" title="noindex" content="all">', true, true],
+            'no content' => ['<meta name="robots">', true, true],
+            'other element' => ['<metadata name="robots" content="noindex">', true, true],
+        ];
     }
 }

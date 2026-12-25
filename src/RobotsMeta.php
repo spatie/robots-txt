@@ -58,31 +58,57 @@ class RobotsMeta
     #[ArrayShape(['noindex' => 'bool', 'nofollow' => 'bool', 'none' => 'bool'])]
     protected function findRobotsMetaTagProperties(string $html): array
     {
-        $metaTagLine = $this->findRobotsMetaTagLine($html);
-
-        preg_match('/^<meta\b(?:"[^"]*"|\'[^\']*\'|[^\'">])*?\scontent\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))/i', $metaTagLine ?? '', $matches, PREG_UNMATCHED_AS_NULL);
-
-        $content = $matches[1] ?? $matches[2] ?? $matches[3] ?? '';
+        $content = strtolower($this->findRobotsMetaTagContent($html));
 
         return [
-            'noindex' => $metaTagLine
-                ? strpos(strtolower($metaTagLine), 'noindex') !== false
-                : false,
+            'noindex' => strpos($content, 'noindex') !== false,
 
-            'nofollow' => $metaTagLine
-                ? strpos(strtolower($metaTagLine), 'nofollow') !== false
-                : false,
+            'nofollow' => strpos($content, 'nofollow') !== false,
 
-            'none' => preg_match('/(?:^|,)\s*none\s*(?:,|$)/i', $content) === 1,
+            'none' => preg_match('/(?:^|,)\s*none\s*(?:,|$)/', $content) === 1,
         ];
     }
 
-    protected function findRobotsMetaTagLine(string $html): ?string
+    /**
+     * The rules of all robots meta tags, separated by commas.
+     */
+    protected function findRobotsMetaTagContent(string $html): string
     {
-        if (preg_match('/\<meta name=("|\')robots("|\').*?\>/mis', $html, $matches)) {
-            return $matches[0];
+        // A `>` in a quoted attribute value does not end the tag.
+        preg_match_all('/<meta(?=[\s\/])((?:=\s*+(?:"[^"]*+"|\'[^\']*+\')|[^>])*+)>/i', $html, $matches);
+
+        $contents = [];
+
+        foreach ($matches[1] as $attributeString) {
+            $attributes = $this->parseAttributes($attributeString);
+
+            if (strtolower(trim($attributes['name'] ?? '')) === 'robots') {
+                $contents[] = $attributes['content'] ?? '';
+            }
         }
 
-        return null;
+        return implode(',', $contents);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function parseAttributes(string $attributeString): array
+    {
+        preg_match_all(
+            '/([^\s\/=]++)(?:\s*+=\s*+(?:"([^"]*+)"|\'([^\']*+)\'|(\S++)))?+/',
+            $attributeString,
+            $matches,
+            PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL
+        );
+
+        $attributes = [];
+
+        foreach ($matches as $match) {
+            // When an attribute is repeated, HTML uses the first one.
+            $attributes[strtolower($match[1])] ??= $match[2] ?? $match[3] ?? $match[4] ?? '';
+        }
+
+        return $attributes;
     }
 }
