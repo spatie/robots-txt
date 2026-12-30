@@ -70,7 +70,7 @@ class RobotsHeaders
 
     protected function parseHeaders(array $headers): array
     {
-        $robotHeaders = $this->filterRobotHeaders($headers);
+        $robotHeaders = $this->filterRobotHeaders($this->lastResponseHeaders($headers));
 
         return array_reduce($robotHeaders, function (array $parsedHeaders, $header) {
             $header = preg_replace('/^\s*x-robots-tag\s*:/i', '', $this->normalizeHeaders($header));
@@ -86,14 +86,30 @@ class RobotsHeaders
 
             $ruleNames = $this->ruleNames($header);
 
-            $parsedHeaders[$userAgent] = [
-                'noindex' => in_array('noindex', $ruleNames, true),
-                'nofollow' => in_array('nofollow', $ruleNames, true),
-                'none' => in_array('none', $ruleNames, true),
-            ];
+            foreach (['noindex', 'nofollow', 'none'] as $rule) {
+                $parsedHeaders[$userAgent][$rule] = ($parsedHeaders[$userAgent][$rule] ?? false)
+                    || in_array($rule, $ruleNames, true);
+            }
 
             return $parsedHeaders;
         }, []);
+    }
+
+    /**
+     * After a redirect, `$http_response_header` lists the headers of every response, each starting with a status line.
+     */
+    protected function lastResponseHeaders(array $headers): array
+    {
+        if (! array_is_list($headers)) {
+            return $headers;
+        }
+
+        $lastStatusLine = array_find_key(
+            array_reverse($headers, true),
+            fn ($header) => is_string($header) && stripos($header, 'HTTP/') === 0
+        );
+
+        return array_slice($headers, $lastStatusLine ?? 0);
     }
 
     protected function ruleNames(string $rules): array

@@ -116,6 +116,12 @@ class RobotsHeadersTest extends TestCase
             'associative valued header' => [['X-Robots-Tag' => ['max-image-preview: none', 'noindex']], '*', false, true],
             'global and crawler headers' => [['X-Robots-Tag: noindex', 'X-Robots-Tag: googlebot: nofollow'], 'googlebot', true, false],
             'global header still applies to others' => [['X-Robots-Tag: noindex', 'X-Robots-Tag: googlebot: nofollow'], 'bingbot', false, true],
+            'repeated header' => [['X-Robots-Tag: noindex', 'X-Robots-Tag: nofollow'], '*', false, false],
+            'repeated header with none' => [['X-Robots-Tag: none', 'X-Robots-Tag: max-snippet: 50'], '*', false, false],
+            'repeated crawler header' => [['X-Robots-Tag: googlebot: noindex', 'X-Robots-Tag: googlebot: nofollow'], 'googlebot', false, false],
+            'header of a redirect' => [['HTTP/1.1 301 Moved Permanently', 'X-Robots-Tag: noindex', 'Location: /new', 'HTTP/1.1 200 OK', 'X-Robots-Tag: nofollow'], '*', true, false],
+            'header of a redirect only' => [['HTTP/1.1 301 Moved Permanently', 'X-Robots-Tag: noindex', 'Location: /new', 'HTTP/1.1 200 OK'], '*', true, true],
+            'associative headers with status lines' => [['HTTP/1.1 301 Moved Permanently', 'X-Robots-Tag' => ['noindex', 'nofollow'], 'HTTP/1.1 302 Found', 'HTTP/1.1 200 OK'], '*', false, false],
         ];
     }
 
